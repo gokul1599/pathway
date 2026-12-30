@@ -1,0 +1,185 @@
+name: Pathway Action Smoke Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  action-success-smoke:
+    name: Job A — Successful Action execution
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Capture baseline git status
+        shell: bash
+        run: |
+          git status --porcelain=v1 -uall > "$RUNNER_TEMP/git-status-before.txt"
+
+      - name: Run Pathway Action on sample fixture (non-blocking)
+        id: pathway
+        uses: ./
+        with:
+          scan-path: tests/fixtures/ts-nextjs-sample
+          fail-on: never
+          write-summary: true
+
+      - name: Verify repository was not modified
+        shell: bash
+        run: |
+          git status --porcelain=v1 -uall > "$RUNNER_TEMP/git-status-after.txt"
+          if ! diff -u "$RUNNER_TEMP/git-status-before.txt" "$RUNNER_TEMP/git-status-after.txt"; then
+            echo "ERROR: Pathway Action modified the checked-out repository." >&2
+            exit 1
+          fi
+          echo "Verified: checked-out repository is unchanged."
+
+      - name: Validate Action outputs and JSON report
+        shell: bash
+        env:
+          READINESS_SCORE: ${{ steps.pathway.outputs.readiness-score }}
+          FINDINGS_COUNT: ${{ steps.pathway.outputs.findings-count }}
+          REPORT_PATH: ${{ steps.pathway.outputs.report-path }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: |
+          node - <<'EOF'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          function isInside(root, target) {
+            const rel = path.relative(path.resolve(root), path.resolve(target));
+            return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+          }
+
+          const scoreRaw = process.env.READINESS_SCORE;
+          const findingsRaw = process.env.FINDINGS_COUNT;
+          const reportPath = process.env.REPORT_PATH;
+          const runnerTemp = process.env.RUNNER_TEMP;
+          const workspace = process.env.GITHUB_WORKSPACE;
+
+          assert.ok(scoreRaw && /^\d+$/.test(scoreRaw), `Expected integer readiness-score output, got: ${JSON.stringify(scoreRaw)}`);
+          const score = Number.parseInt(scoreRaw, 10);
+          assert.ok(score >= 0 && score <= 100, `readiness-score out of range 0..100: ${score}`);
+
+          assert.ok(findingsRaw && /^\d+$/.test(findingsRaw), `Expected non-negative integer findings-count output, got: ${JSON.stringify(findingsRaw)}`);
+          const findingsCount = Number.parseInt(findingsRaw, 10);
+
+          assert.ok(reportPath && reportPath.trim().length > 0, 'report-path output is missing or empty');
+          assert.ok(fs.existsSync(reportPath), `Report file does not exist: ${reportPath}`);
+
+          const realReport = fs.realpathSync(reportPath);
+          const realTemp = fs.realpathSync(runnerTemp);
+          const realWorkspace = fs.realpathSync(workspace);
+
+          assert.ok(isInside(realTemp, realReport), `Report path must be inside RUNNER_TEMP (${realTemp}), got: ${realReport}`);
+          assert.ok(!isInside(realWorkspace, realReport) && realReport !== realWorkspace, `Report path must be outside GITHUB_WORKSPACE (${realWorkspace}), got: ${realReport}`);
+
+          const rawJson = fs.readFileSync(realReport, 'utf8');
+          assert.ok(rawJson.trim().length > 0, 'Report JSON file is empty');
+
+          const report = JSON.parse(rawJson);
+          assert.ok(report && typeof report === 'object', 'Parsed report must be an object');
+          assert.ok(report.metadata && typeof report.metadata === 'object', 'Report metadata object is missing');
+          assert.ok(Array.isArray(report.findings), 'Report findings must be an array');
+
+          const jsonScore = report.metadata?.onboarding?.readiness?.score;
+          assert.equal(typeof jsonScore, 'number', `metadata.onboarding.readiness.score must be numeric, got: ${typeof jsonScore}`);
+          assert.equal(jsonScore, score, `JSON readiness score (${jsonScore}) does not match output (${score})`);
+          assert.equal(report.findings.length, findingsCount, `JSON findings length (${report.findings.length}) does not match output (${findingsCount})`);
+
+          console.log(`Verified: readiness-score=${score}, findings-count=${findingsCount}, report-path inside RUNNER_TEMP and outside GITHUB_WORKSPACE.`);
+          EOF
+
+  action-failure-policy-smoke:
+    name: Job B — Intentional readiness-policy failure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Capture baseline git status
+        shell: bash
+        run: |
+          git status --porcelain=v1 -uall > "$RUNNER_TEMP/git-status-before.txt"
+
+      - name: Run Pathway Action with min-readiness-score=100 (expected failure)
+        id: pathway
+        continue-on-error: true
+        uses: ./
+        with:
+          scan-path: tests/fixtures/ts-nextjs-sample
+          fail-on: readiness-score
+          min-readiness-score: '100'
+          write-summary: true
+
+      - name: Verify intentional failure, preserved outputs, report, and immutability
+        if: always()
+        shell: bash
+        env:
+          ACTION_OUTCOME: ${{ steps.pathway.outcome }}
+          READINESS_SCORE: ${{ steps.pathway.outputs.readiness-score }}
+          FINDINGS_COUNT: ${{ steps.pathway.outputs.findings-count }}
+          REPORT_PATH: ${{ steps.pathway.outputs.report-path }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: |
+          git status --porcelain=v1 -uall > "$RUNNER_TEMP/git-status-after.txt"
+          if ! diff -u "$RUNNER_TEMP/git-status-before.txt" "$RUNNER_TEMP/git-status-after.txt"; then
+            echo "ERROR: Pathway Action modified the checked-out repository." >&2
+            exit 1
+          fi
+
+          node - <<'EOF'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          function isInside(root, target) {
+            const rel = path.relative(path.resolve(root), path.resolve(target));
+            return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+          }
+
+          const outcome = process.env.ACTION_OUTCOME;
+          const scoreRaw = process.env.READINESS_SCORE;
+          const findingsRaw = process.env.FINDINGS_COUNT;
+          const reportPath = process.env.REPORT_PATH;
+          const runnerTemp = process.env.RUNNER_TEMP;
+          const workspace = process.env.GITHUB_WORKSPACE;
+
+          assert.equal(outcome, 'failure', `Expected steps.pathway.outcome to be "failure", got: ${JSON.stringify(outcome)}`);
+
+          assert.ok(scoreRaw && /^\d+$/.test(scoreRaw), `Expected preserved readiness-score output, got: ${JSON.stringify(scoreRaw)}`);
+          const score = Number.parseInt(scoreRaw, 10);
+          assert.ok(score >= 0 && score < 100, `Expected readiness score below 100, got: ${score}`);
+
+          assert.ok(findingsRaw && /^\d+$/.test(findingsRaw), `Expected preserved findings-count output, got: ${JSON.stringify(findingsRaw)}`);
+          const findingsCount = Number.parseInt(findingsRaw, 10);
+
+          assert.ok(reportPath && reportPath.trim().length > 0, 'Expected preserved report-path output');
+          assert.ok(fs.existsSync(reportPath), `Report file does not exist: ${reportPath}`);
+
+          const realReport = fs.realpathSync(reportPath);
+          const realTemp = fs.realpathSync(runnerTemp);
+          const realWorkspace = fs.realpathSync(workspace);
+
+          assert.ok(isInside(realTemp, realReport), `Report path must be inside RUNNER_TEMP (${realTemp}), got: ${realReport}`);
+          assert.ok(!isInside(realWorkspace, realReport) && realReport !== realWorkspace, `Report path must be outside GITHUB_WORKSPACE (${realWorkspace}), got: ${realReport}`);
+
+          const report = JSON.parse(fs.readFileSync(realReport, 'utf8'));
+          assert.ok(report && typeof report === 'object', 'Parsed report must be an object');
+          assert.ok(report.metadata && typeof report.metadata === 'object', 'Report metadata object is missing');
+          assert.ok(Array.isArray(report.findings), 'Report findings must be an array');
+
+          const jsonScore = report.metadata?.onboarding?.readiness?.score;
+          assert.equal(typeof jsonScore, 'number', `metadata.onboarding.readiness.score must be numeric, got: ${typeof jsonScore}`);
+          assert.equal(jsonScore, score, `JSON readiness score (${jsonScore}) does not match output (${score})`);
+          assert.ok(jsonScore < 100, `Expected JSON score below 100, got: ${jsonScore}`);
+          assert.equal(report.findings.length, findingsCount, `JSON findings length (${report.findings.length}) does not match output (${findingsCount})`);
+
+          console.log(`Verified: intentional policy failure confirmed (outcome=failure, score=${score}<100, outputs & report preserved, repo unchanged).`);
+          EOF
