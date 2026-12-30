@@ -6,7 +6,7 @@ Pathway is an open-source developer onboarding and repository intelligence platf
 
 ## Status
 
-**Milestone P7 — Preparing initial public release (`v0.1.0`).** Pathway has not yet been tagged, published to npm, or listed on the GitHub Marketplace. See [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) for draft release notes.
+**Latest release: `v0.1.0`** — see [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md). Pathway is distributed via GitHub Releases and as a GitHub Action; it is not yet published to npm or listed on the GitHub Marketplace.
 
 ## Capabilities
 
@@ -100,7 +100,7 @@ If GitHub truncates a recursive Git tree, Pathway falls back to bounded non-recu
 
 ## GitHub Actions Integration
 
-Save as `.github/workflows/pathway.yml` in a consumer repository (uses `v0.1.0` as the planned initial release target — substitute a real published tag or verified full-length commit SHA once released; never use `v1` for a `0.1.0` release):
+Save as `.github/workflows/pathway.yml` in a consumer repository (pin to a verified full-length commit SHA for strictest supply-chain security):
 
 ```yaml
 name: Pathway Onboarding Check
@@ -122,7 +122,7 @@ jobs:
 
       - name: Run Pathway
         id: pathway
-        uses: gokul1599/pathway@v0.1.0 # Planned initial release tag (not yet published)
+        uses: gokul1599/pathway@v0.1.0
         with:
           scan-path: '.'
           fail-on: 'never'
@@ -178,7 +178,7 @@ Not yet implemented:
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant v2.1.
 - [SECURITY.md](SECURITY.md) — Supported versions and responsible disclosure instructions.
 - [SECURITY_DEPENDENCY_REVIEW.md](SECURITY_DEPENDENCY_REVIEW.md) — Milestone 1 dependency security audit record.
-- [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) — Draft release notes for the planned `v0.1.0` release.
+- [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) — Release notes for `v0.1.0`.
 
 ## License
 

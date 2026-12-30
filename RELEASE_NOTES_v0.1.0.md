@@ -1,6 +1,6 @@
-# Pathway v0.1.0 Release Notes (Draft)
+# Pathway v0.1.0
 
-> **Status:** Draft prepared for the initial public release (`v0.1.0`). Pathway has **not** yet been tagged, published to npm, or listed on the GitHub Marketplace.
+> **Distribution:** Released on GitHub Releases and available as a reusable GitHub Action (`gokul1599/pathway@v0.1.0`). Not yet published to npm or listed on the GitHub Marketplace.
 
 ## Overview
 
