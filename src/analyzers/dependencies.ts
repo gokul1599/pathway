@@ -1,6 +1,6 @@
 import { InvalidMetadataFileError, PathwayError } from '../core/errors.js';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
-import { readJsonMetadataFile, readMetadataFile } from '../fs/reader.js';
+import { readContextJson, readContextText } from './io.js';
 
 export interface ManifestSummary {
   readonly path: string;
@@ -336,9 +336,7 @@ export const dependenciesAnalyzer: Analyzer = {
         detectedManagers.add('npm (inferred)');
       }
       try {
-        const raw = await readJsonMetadataFile(context.rootPath, pkgPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const raw = await readContextJson(context, pkgPath);
         const { deps, devDeps } = parsePackageJson(raw);
         const cappedDeps = capNames(deps);
         const cappedDev = capNames(devDeps);
@@ -367,9 +365,7 @@ export const dependenciesAnalyzer: Analyzer = {
     if (reqPath !== undefined) {
       detectedManagers.add('pip');
       try {
-        const text = await readMetadataFile(context.rootPath, reqPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, reqPath);
         const { deps } = parseRequirementsTxt(text);
         const capped = capNames(deps);
         parsedManifests.push({
@@ -396,9 +392,7 @@ export const dependenciesAnalyzer: Analyzer = {
     const pyprojectPath = rootFilesByLower.get('pyproject.toml');
     if (pyprojectPath !== undefined) {
       try {
-        const text = await readMetadataFile(context.rootPath, pyprojectPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, pyprojectPath);
         const { deps, devDeps, isPoetry } = parsePyprojectToml(text);
         if (isPoetry) {
           detectedManagers.add('Poetry');
@@ -432,9 +426,7 @@ export const dependenciesAnalyzer: Analyzer = {
     if (cargoPath !== undefined) {
       detectedManagers.add('Cargo');
       try {
-        const text = await readMetadataFile(context.rootPath, cargoPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, cargoPath);
         const { deps, devDeps } = parseCargoToml(text);
         const cappedDeps = capNames(deps);
         const cappedDev = capNames(devDeps);
@@ -463,9 +455,7 @@ export const dependenciesAnalyzer: Analyzer = {
     if (goModPath !== undefined) {
       detectedManagers.add('Go modules');
       try {
-        const text = await readMetadataFile(context.rootPath, goModPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, goModPath);
         const { deps } = parseGoMod(text);
         const capped = capNames(deps);
         parsedManifests.push({

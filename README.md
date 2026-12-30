@@ -6,22 +6,20 @@ Pathway is an open-source developer onboarding and repository intelligence platf
 
 ## Status
 
-**Milestone 4 — GitHub Actions Integration** (complete).
-
-> Note: Pathway has not yet been published as a tagged release or listed on the GitHub Marketplace. Example workflows below use `@v1` as a placeholder — substitute a real published release tag or verified commit SHA once available.
+**Milestone 5 — Remote GitHub Repository Intelligence** (complete).
 
 ## Capabilities
 
-| Capability | CLI | GitHub Action |
-| --- | --- | --- |
-| Safe read-only filesystem scanning | Yes | Yes |
-| Structure, language, framework, dependency analysis | Yes | Yes |
-| Documentation & README static verification | Yes | Yes |
-| Setup intelligence & contribution guidance | Yes | Yes |
-| Beginner roadmap & explainable readiness score | Yes | Yes |
-| Terminal & JSON reports | Yes | Yes (JSON saved to `RUNNER_TEMP`) |
-| GitHub Step Summary Markdown report | — | Yes |
-| Configurable CI failure policies | — | Yes |
+| Capability | Local CLI | Remote GitHub CLI | GitHub Action |
+| --- | --- | --- | --- |
+| Safe read-only repository scanning | Yes | Yes (no `git clone`) | Yes |
+| Structure, language, framework, dependency analysis | Yes | Yes | Yes |
+| Documentation & README static verification | Yes | Yes | Yes |
+| Setup intelligence & contribution guidance | Yes | Yes | Yes |
+| Beginner roadmap & explainable readiness score | Yes | Yes | Yes |
+| Terminal & JSON reports | Yes | Yes | Yes (saved to `RUNNER_TEMP`) |
+| GitHub Step Summary Markdown report | — | — | Yes |
+| Configurable CI failure policies | — | — | Yes |
 
 ## Installation & Development
 
@@ -39,6 +37,8 @@ npm test
 
 Build the project first (`npm run build`), then run via `node dist/cli/index.js` (or `pathway` if linked/installed):
 
+### Local Repository Scanning
+
 ```bash
 # Scan the current directory
 node dist/cli/index.js scan .
@@ -48,14 +48,56 @@ node dist/cli/index.js scan . --json
 
 # Override scan limits (clamped to system safety ceilings)
 node dist/cli/index.js scan . --max-files 5000 --max-depth 10
-
-# Print CLI version (derived from Pathway's package.json)
-node dist/cli/index.js --version
 ```
 
-## GitHub Actions Integration
+### Remote GitHub Repository Scanning (No Clone Required)
 
-### Example Consumer Workflow
+```bash
+# Scan a public GitHub repository (no token required)
+node dist/cli/index.js scan https://github.com/owner/repository
+
+# Scan a specific branch, tag, or commit SHA
+node dist/cli/index.js scan https://github.com/owner/repository --ref main
+
+# JSON output
+node dist/cli/index.js scan https://github.com/owner/repository --json
+```
+
+### Private Repositories & Rate Limits
+
+Public repositories work anonymously. For private repositories or higher API rate limits, set the **`GITHUB_TOKEN`** environment variable (Pathway never accepts a `--token` CLI flag):
+
+```powershell
+$env:GITHUB_TOKEN = "github_pat_..."
+node dist/cli/index.js scan https://github.com/owner/private-repo
+```
+
+**Recommended fine-grained token permissions (read-only):**
+- Repository **Metadata**: Read-only
+- Repository **Contents**: Read-only
+
+No write permissions, PR permissions, or admin permissions are required.
+
+### Partial / Truncated Scans
+
+If GitHub truncates a recursive Git tree, Pathway falls back to bounded non-recursive subtree traversal. When any remote or local limit is reached, `source.complete` is set to `false` and structured `source.limitations` explain why.
+
+## Remote Resource Limits
+
+| Limit | Default |
+| --- | --- |
+| `maxTreeEntries` | `10,000` |
+| `maxDirectoriesVisited` (fallback) | `100` |
+| `maxMetadataFiles` | `20` |
+| `maxFileSizeBytes` | `256 KB` |
+| `maxTotalMetadataBytes` | `1 MB` |
+| `maxRequests` | `120` |
+| `requestTimeoutMs` | `15,000 ms` |
+| `maxDurationMs` | `30,000 ms` |
+| `maxResponseSizeBytes` | `5 MB` |
+| `maxRetries` | `2` |
+
+## GitHub Actions Integration
 
 Save as `.github/workflows/pathway.yml` in a consumer repository (replace `@v1` with a real published release tag or verified full-length commit SHA once released):
 
@@ -75,14 +117,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Run Pathway
         id: pathway
         uses: gokul1599/pathway@v1 # Replace with a real published release/SHA once available
         with:
           scan-path: '.'
-          fail-on: 'never' # Or 'readiness-score' to enforce a minimum score
+          fail-on: 'never'
           min-readiness-score: '60'
           write-summary: 'true'
 
@@ -93,67 +135,28 @@ jobs:
           echo "JSON report path: ${{ steps.pathway.outputs.report-path }}"
 ```
 
-### Action Inputs
+## Security Guarantees
 
-| Input | Default | Allowed Values / Purpose |
-| --- | --- | --- |
-| `scan-path` | `.` | Repository directory or subdirectory to scan (must stay inside `GITHUB_WORKSPACE`) |
-| `fail-on` | `never` | `never`, `warning`, `error`, or `readiness-score` |
-| `min-readiness-score` | `60` | Integer `0–100` required when `fail-on` is `readiness-score` |
-| `write-summary` | `true` | `true` or `false`; controls writing to `GITHUB_STEP_SUMMARY` |
-
-### Action Outputs
-
-| Output | Description |
-| --- | --- |
-| `readiness-score` | Onboarding readiness score (`0–100`) |
-| `findings-count` | Total number of findings emitted by Pathway analyzers |
-| `report-path` | Path to the generated JSON `ScanReport` saved in `RUNNER_TEMP` (never inside the scanned repo) |
-
-### Failure Policies
-
-- **`never`** (default): Non-blocking; scan completes and reports findings without failing the step.
-- **`warning`**: Fails if any finding has severity `warning`.
-- **`error`**: Fails if any finding has severity `error`.
-- **`readiness-score`**: Fails if `readiness-score < min-readiness-score`.
-
-Invalid inputs and internal scanner errors always fail loudly. Reports and Step Summaries are still generated whenever a scan completes, even if the selected policy triggers a failure.
-
-## Default Resource Limits & Safety Ceilings
-
-| Limit | Default | Hard Ceiling |
-| --- | --- | --- |
-| `maxFiles` | `10,000` | `100,000` |
-| `maxDepth` | `12` | `32` |
-| `maxFileSizeBytes` | `256 KB` | `2 MB` |
-| `maxDurationMs` | `10,000 ms` | `60,000 ms` |
-
-## Security Boundaries
-
-- **Read-only static inspection**: Pathway never executes repository scripts, installs packages, runs README commands, performs network requests, or uses `child_process`, `eval()`, `new Function()`, or dynamic `import()` on target repository files.
-- **GitHub Actions hardening**: Requires only `contents: read`, requires no secrets, never uses `pull_request_target`, never interpolates untrusted text into shell commands, escapes untrusted text in Step Summary Markdown, uses random heredoc delimiters for `GITHUB_OUTPUT`, and saves JSON reports in `RUNNER_TEMP` instead of modifying the scanned repository.
-- **No symlink traversal & path containment**: Symbolic links are skipped/rejected, and `scan-path` is constrained to canonical `GITHUB_WORKSPACE` via `path.relative`.
-- **Secret exclusion & allowlisted reads**: `.env`, private keys, and credentials are never read; only allowlisted metadata files and root `README*` files are read within byte limits.
-
-## Release & Versioning Instructions
-
-1. Update `version` in `package.json`.
-2. Run `npm run typecheck && npm run build && npm run build:action && npm test && npm audit`.
-3. Commit the updated `action-dist/index.js` bundle alongside source changes.
-4. Create a release tag (e.g., `v0.1.0`) and optionally move a major version tag (`v1`) only when publishing a real release.
+- **Read-only static inspection**: Pathway never clones target repositories, executes scripts, runs README commands, downloads full archives, or uses `child_process`, `eval()`, `new Function()`, or dynamic `import()` on target repository files.
+- **Pinned API host**: Remote requests go exclusively to `https://api.github.com`. Cross-host redirects are rejected.
+- **Strict URL validation**: Accepts only canonical `https://github.com/<owner>/<repository>` URLs (rejects HTTP, non-GitHub hosts, embedded credentials, unexpected ports, queries, fragments, extra path segments, malformed encoding, and traversal).
+- **Allowlisted bounded reads**: Only allowlisted metadata files (`package.json`, `requirements.txt`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `.nvmrc`, `.node-version`, `.python-version`, and root `README*`) are fetched or read. `.env`, private keys, credentials, symlinks, and submodules are never read or traversed.
+- **Token safety**: Tokens are read only from `GITHUB_TOKEN`, never logged, never placed in URLs, and never included in errors.
+- **GitHub Actions hardening**: Maintained workflow actions (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0) are pinned by full commit SHA and run on `node24`.
 
 ## Current Limitations
 
-- **Static analysis only**: Readiness scores summarize static repository evidence and do not guarantee that setup commands execute successfully.
-- **TOCTOU races**: Mitigated via `lstat`, `realpath`, `O_NOFOLLOW`, and `fstat`, but userspace scanning cannot eliminate all OS-level races.
+- **Static analysis only**: Neither local nor remote scanning proves a repository will install, build, or run successfully.
+- **GitHub API rate limits**: Unauthenticated requests are subject to GitHub's lower anonymous rate limit.
+- **TOCTOU races (local)**: Mitigated with `lstat`, `realpath`, `O_NOFOLLOW`, and `fstat`.
 - **Lightweight manifest parsers**: `pyproject.toml` and `Cargo.toml` use section-based parsing rather than a full TOML engine.
 
 ## Planned for Future Milestones
 
 Not yet implemented:
-- GitHub REST API and remote repository scanning
-- Pull request comments / Marketplace publication
 - Next.js web dashboard
+- Pull request comments / Marketplace publication
+- AI-assisted insights
 
 ## License
 

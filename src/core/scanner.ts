@@ -34,10 +34,12 @@ export async function scanRepository(
 
   const allWarnings = [...walkResult.warnings, ...analyzerResult.warnings];
 
+  const scannedAt = new Date().toISOString();
+
   return {
     schemaVersion: SCHEMA_VERSION,
     rootPath: walkResult.rootPath,
-    scannedAt: new Date().toISOString(),
+    scannedAt,
     entries: walkResult.entries,
     findings: analyzerResult.findings,
     warnings: allWarnings,
@@ -49,6 +51,19 @@ export async function scanRepository(
     ...(walkResult.truncationReason !== undefined
       ? { truncationReason: walkResult.truncationReason }
       : {}),
+    source: {
+      type: 'local',
+      scanTimestamp: scannedAt,
+      complete: !walkResult.truncated,
+      limitations: walkResult.truncated
+        ? [
+            {
+              code: walkResult.truncationReason ?? 'truncated',
+              message: `Local scan stopped early due to ${walkResult.truncationReason ?? 'scan limit'}.`,
+            },
+          ]
+        : [],
+    },
     metadata: analyzerResult.metadata,
   };
 }

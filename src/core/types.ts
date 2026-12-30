@@ -45,7 +45,10 @@ export type ScanWarningCode =
   | 'limit_max_files'
   | 'limit_max_depth'
   | 'limit_max_duration'
-  | 'analyzer_failed';
+  | 'analyzer_failed'
+  | 'submodule_skipped'
+  | 'remote_tree_truncated'
+  | 'remote_limit_reached';
 
 export interface ScanWarning {
   readonly code: ScanWarningCode;
@@ -94,6 +97,8 @@ export interface AnalyzerContext {
   readonly limits: ResolvedScanLimits;
   /** Metadata emitted by earlier analyzers in the pipeline (read-only view). */
   readonly previousMetadata?: Readonly<Record<string, unknown>>;
+  /** Optional safe metadata reader override (used by remote GitHub scanning). */
+  readonly readMetadataText?: (relativePath: string) => Promise<string>;
 }
 
 export interface AnalyzerResult {
@@ -107,6 +112,28 @@ export interface Analyzer {
   analyze(context: AnalyzerContext): AnalyzerResult | Promise<AnalyzerResult>;
 }
 
+export interface ScanLimitation {
+  readonly code: string;
+  readonly message: string;
+}
+
+export interface ScanSourceInfo {
+  readonly type: 'local' | 'github';
+  readonly repositoryUrl?: string;
+  readonly defaultBranch?: string;
+  readonly requestedRef?: string;
+  readonly resolvedCommitSha?: string;
+  readonly resolvedTreeSha?: string;
+  readonly scanTimestamp: string;
+  readonly complete: boolean;
+  readonly limitations: readonly ScanLimitation[];
+  readonly requestsMade?: number;
+  readonly fallbackTraversalUsed?: boolean;
+  readonly metadataFilesRetrieved?: number;
+  readonly rateLimitRemaining?: number;
+  readonly rateLimitReset?: string;
+}
+
 export interface ScanReport {
   readonly schemaVersion: '1.0.0';
   readonly rootPath: string;
@@ -117,5 +144,6 @@ export interface ScanReport {
   readonly stats: ScanStats;
   readonly truncated: boolean;
   readonly truncationReason?: TruncationReason;
+  readonly source?: ScanSourceInfo;
   readonly metadata: Readonly<Record<string, unknown>>;
 }

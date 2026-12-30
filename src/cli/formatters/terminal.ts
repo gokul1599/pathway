@@ -37,7 +37,31 @@ export function formatTerminalReport(report: ScanReport): string {
   // 1. Repository Overview
   lines.push('Repository Overview');
   lines.push(`- Name: ${repoName}`);
-  lines.push(`- Path: ${report.rootPath}`);
+  if (report.source?.type === 'github') {
+    lines.push(`- Source: GitHub (remote, read-only)`);
+    lines.push(`- Repository URL: ${report.source.repositoryUrl ?? report.rootPath}`);
+    if (report.source.defaultBranch !== undefined) {
+      lines.push(`- Default branch: ${report.source.defaultBranch}`);
+    }
+    if (report.source.requestedRef !== undefined) {
+      lines.push(`- Requested ref: ${report.source.requestedRef}`);
+    }
+    if (report.source.resolvedCommitSha !== undefined) {
+      lines.push(`- Resolved commit: ${report.source.resolvedCommitSha}`);
+    }
+    lines.push(`- Completeness: ${report.source.complete ? 'Complete' : 'Partial'}`);
+    if (report.source.metadataFilesRetrieved !== undefined) {
+      lines.push(`- Metadata files retrieved: ${report.source.metadataFilesRetrieved}`);
+    }
+    if (report.source.requestsMade !== undefined) {
+      lines.push(`- API requests made: ${report.source.requestsMade}`);
+    }
+    if (report.source.rateLimitRemaining !== undefined) {
+      lines.push(`- Rate limit remaining: ${report.source.rateLimitRemaining}`);
+    }
+  } else {
+    lines.push(`- Path: ${report.rootPath}`);
+  }
   lines.push(
     report.truncated
       ? `- Scan status: Truncated (${report.truncationReason ?? 'limit reached'})`

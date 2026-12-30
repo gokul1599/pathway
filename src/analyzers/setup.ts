@@ -1,5 +1,5 @@
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
-import { readJsonMetadataFile, readMetadataFile } from '../fs/reader.js';
+import { readContextJson, readContextText } from './io.js';
 import type { DependenciesSummary } from './dependencies.js';
 import type { DocsSummary } from './docs.js';
 
@@ -96,9 +96,7 @@ export const setupAnalyzer: Analyzer = {
     const pkgPath = rootFiles.get('package.json');
     if (pkgPath !== undefined) {
       try {
-        const rawPkg = await readJsonMetadataFile(context.rootPath, pkgPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const rawPkg = await readContextJson(context, pkgPath);
         const info = readPackageJsonInfo(rawPkg);
         scripts = info.scripts;
         nodeEngine = info.nodeEngine;
@@ -111,9 +109,7 @@ export const setupAnalyzer: Analyzer = {
     let nvmVersion: string | undefined;
     if (nvmrcPath !== undefined) {
       try {
-        const text = await readMetadataFile(context.rootPath, nvmrcPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, nvmrcPath);
         nvmVersion = sanitizeVersionHint(text);
       } catch {
         nvmVersion = undefined;
@@ -139,9 +135,7 @@ export const setupAnalyzer: Analyzer = {
     let pythonVersion: string | undefined;
     if (pythonVersionPath !== undefined) {
       try {
-        const text = await readMetadataFile(context.rootPath, pythonVersionPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, pythonVersionPath);
         pythonVersion = sanitizeVersionHint(text);
       } catch {
         pythonVersion = undefined;

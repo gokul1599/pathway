@@ -655,14 +655,24 @@ async function readMetadataFile(rootPath, targetPath, options = {}) {
     await handle.close();
   }
 }
-async function readJsonMetadataFile(rootPath, targetPath, options = {}) {
-  const contents = await readMetadataFile(rootPath, targetPath, options);
+
+// src/analyzers/io.ts
+async function readContextText(context, relativePath) {
+  if (context.readMetadataText !== void 0) {
+    return context.readMetadataText(relativePath);
+  }
+  return readMetadataFile(context.rootPath, relativePath, {
+    maxFileSizeBytes: context.limits.maxFileSizeBytes
+  });
+}
+async function readContextJson(context, relativePath) {
+  const contents = await readContextText(context, relativePath);
   try {
     return JSON.parse(contents);
   } catch (error) {
     throw new InvalidMetadataFileError(
-      `Malformed JSON in metadata file: ${path3.basename(targetPath)}`,
-      path3.isAbsolute(targetPath) ? targetPath : path3.resolve(rootPath, targetPath),
+      `Malformed JSON in metadata file: ${relativePath}`,
+      relativePath,
       error
     );
   }
@@ -932,9 +942,7 @@ var dependenciesAnalyzer = {
         detectedManagers.add("npm (inferred)");
       }
       try {
-        const raw = await readJsonMetadataFile(context.rootPath, pkgPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const raw = await readContextJson(context, pkgPath);
         const { deps, devDeps } = parsePackageJson(raw);
         const cappedDeps = capNames(deps);
         const cappedDev = capNames(devDeps);
@@ -962,9 +970,7 @@ var dependenciesAnalyzer = {
     if (reqPath !== void 0) {
       detectedManagers.add("pip");
       try {
-        const text = await readMetadataFile(context.rootPath, reqPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, reqPath);
         const { deps } = parseRequirementsTxt(text);
         const capped = capNames(deps);
         parsedManifests.push({
@@ -990,9 +996,7 @@ var dependenciesAnalyzer = {
     const pyprojectPath = rootFilesByLower.get("pyproject.toml");
     if (pyprojectPath !== void 0) {
       try {
-        const text = await readMetadataFile(context.rootPath, pyprojectPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, pyprojectPath);
         const { deps, devDeps, isPoetry } = parsePyprojectToml(text);
         if (isPoetry) {
           detectedManagers.add("Poetry");
@@ -1025,9 +1029,7 @@ var dependenciesAnalyzer = {
     if (cargoPath !== void 0) {
       detectedManagers.add("Cargo");
       try {
-        const text = await readMetadataFile(context.rootPath, cargoPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, cargoPath);
         const { deps, devDeps } = parseCargoToml(text);
         const cappedDeps = capNames(deps);
         const cappedDev = capNames(devDeps);
@@ -1055,9 +1057,7 @@ var dependenciesAnalyzer = {
     if (goModPath !== void 0) {
       detectedManagers.add("Go modules");
       try {
-        const text = await readMetadataFile(context.rootPath, goModPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, goModPath);
         const { deps } = parseGoMod(text);
         const capped = capNames(deps);
         parsedManifests.push({
@@ -1420,9 +1420,7 @@ var languagesAnalyzer = {
     const rootPackageJson = filesByLowerPath.get("package.json");
     if (rootPackageJson !== void 0) {
       try {
-        const rawPkg = await readJsonMetadataFile(context.rootPath, rootPackageJson, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const rawPkg = await readContextJson(context, rootPackageJson);
         const deps = collectPackageJsonDeps(rawPkg);
         for (const candidate of JS_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {
@@ -1439,9 +1437,7 @@ var languagesAnalyzer = {
     const rootPyproject = filesByLowerPath.get("pyproject.toml");
     if (rootPyproject !== void 0) {
       try {
-        const text = await readMetadataFile(context.rootPath, rootPyproject, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, rootPyproject);
         const deps = extractPythonDepNamesFromPyproject(text);
         for (const candidate of PYTHON_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {
@@ -1458,9 +1454,7 @@ var languagesAnalyzer = {
     const rootRequirements = filesByLowerPath.get("requirements.txt");
     if (rootRequirements !== void 0) {
       try {
-        const text = await readMetadataFile(context.rootPath, rootRequirements, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, rootRequirements);
         const deps = extractPythonDepNamesFromText(text);
         for (const candidate of PYTHON_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {
@@ -2022,9 +2016,7 @@ var readmeAnalyzer = {
     }
     let text;
     try {
-      text = await readMetadataFile(context.rootPath, rootReadme.relativePath, {
-        maxFileSizeBytes: context.limits.maxFileSizeBytes
-      });
+      text = await readContextText(context, rootReadme.relativePath);
     } catch (error) {
       const safeMessage = error instanceof PathwayError ? error.message : `Unable to read ${rootReadme.relativePath}.`;
       findings.push({
@@ -2075,9 +2067,7 @@ var readmeAnalyzer = {
     const rootPkg = filesLower.get("package.json");
     if (rootPkg !== void 0) {
       try {
-        const rawPkg = await readJsonMetadataFile(context.rootPath, rootPkg, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const rawPkg = await readContextJson(context, rootPkg);
         packageScripts = extractPackageJsonScripts(rawPkg);
       } catch {
         packageScripts = void 0;
@@ -2317,9 +2307,7 @@ var setupAnalyzer = {
     const pkgPath = rootFiles.get("package.json");
     if (pkgPath !== void 0) {
       try {
-        const rawPkg = await readJsonMetadataFile(context.rootPath, pkgPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const rawPkg = await readContextJson(context, pkgPath);
         const info = readPackageJsonInfo(rawPkg);
         scripts = info.scripts;
         nodeEngine = info.nodeEngine;
@@ -2330,9 +2318,7 @@ var setupAnalyzer = {
     let nvmVersion;
     if (nvmrcPath !== void 0) {
       try {
-        const text = await readMetadataFile(context.rootPath, nvmrcPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, nvmrcPath);
         nvmVersion = sanitizeVersionHint(text);
       } catch {
         nvmVersion = void 0;
@@ -2351,9 +2337,7 @@ var setupAnalyzer = {
     let pythonVersion;
     if (pythonVersionPath !== void 0) {
       try {
-        const text = await readMetadataFile(context.rootPath, pythonVersionPath, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes
-        });
+        const text = await readContextText(context, pythonVersionPath);
         pythonVersion = sanitizeVersionHint(text);
       } catch {
         pythonVersion = void 0;
@@ -2822,10 +2806,11 @@ async function scanRepository(inputPath, options = {}) {
     options.analyzers ?? defaultAnalyzers
   );
   const allWarnings = [...walkResult.warnings, ...analyzerResult.warnings];
+  const scannedAt = (/* @__PURE__ */ new Date()).toISOString();
   return {
     schemaVersion: SCHEMA_VERSION,
     rootPath: walkResult.rootPath,
-    scannedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    scannedAt,
     entries: walkResult.entries,
     findings: analyzerResult.findings,
     warnings: allWarnings,
@@ -2835,6 +2820,17 @@ async function scanRepository(inputPath, options = {}) {
     },
     truncated: walkResult.truncated,
     ...walkResult.truncationReason !== void 0 ? { truncationReason: walkResult.truncationReason } : {},
+    source: {
+      type: "local",
+      scanTimestamp: scannedAt,
+      complete: !walkResult.truncated,
+      limitations: walkResult.truncated ? [
+        {
+          code: walkResult.truncationReason ?? "truncated",
+          message: `Local scan stopped early due to ${walkResult.truncationReason ?? "scan limit"}.`
+        }
+      ] : []
+    },
     metadata: analyzerResult.metadata
   };
 }

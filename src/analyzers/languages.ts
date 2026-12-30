@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
-import { readJsonMetadataFile, readMetadataFile } from '../fs/reader.js';
+import { readContextJson, readContextText } from './io.js';
 
 export interface LanguageStat {
   readonly language: string;
@@ -245,9 +245,7 @@ export const languagesAnalyzer: Analyzer = {
     const rootPackageJson = filesByLowerPath.get('package.json');
     if (rootPackageJson !== undefined) {
       try {
-        const rawPkg = await readJsonMetadataFile(context.rootPath, rootPackageJson, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const rawPkg = await readContextJson(context, rootPackageJson);
         const deps = collectPackageJsonDeps(rawPkg);
         for (const candidate of JS_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {
@@ -266,9 +264,7 @@ export const languagesAnalyzer: Analyzer = {
     const rootPyproject = filesByLowerPath.get('pyproject.toml');
     if (rootPyproject !== undefined) {
       try {
-        const text = await readMetadataFile(context.rootPath, rootPyproject, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, rootPyproject);
         const deps = extractPythonDepNamesFromPyproject(text);
         for (const candidate of PYTHON_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {
@@ -287,9 +283,7 @@ export const languagesAnalyzer: Analyzer = {
     const rootRequirements = filesByLowerPath.get('requirements.txt');
     if (rootRequirements !== undefined) {
       try {
-        const text = await readMetadataFile(context.rootPath, rootRequirements, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const text = await readContextText(context, rootRequirements);
         const deps = extractPythonDepNamesFromText(text);
         for (const candidate of PYTHON_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {

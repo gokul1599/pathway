@@ -1,7 +1,7 @@
 import { ALLOWED_ENV_TEMPLATE_NAMES } from '../core/constants.js';
 import { PathwayError } from '../core/errors.js';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
-import { readJsonMetadataFile, readMetadataFile } from '../fs/reader.js';
+import { readContextJson, readContextText } from './io.js';
 
 export type VerificationStatus = 'verified' | 'warning' | 'unverified' | 'missing';
 
@@ -254,9 +254,7 @@ export const readmeAnalyzer: Analyzer = {
 
     let text: string;
     try {
-      text = await readMetadataFile(context.rootPath, rootReadme.relativePath, {
-        maxFileSizeBytes: context.limits.maxFileSizeBytes,
-      });
+      text = await readContextText(context, rootReadme.relativePath);
     } catch (error) {
       const safeMessage =
         error instanceof PathwayError ? error.message : `Unable to read ${rootReadme.relativePath}.`;
@@ -314,9 +312,7 @@ export const readmeAnalyzer: Analyzer = {
     const rootPkg = filesLower.get('package.json');
     if (rootPkg !== undefined) {
       try {
-        const rawPkg = await readJsonMetadataFile(context.rootPath, rootPkg, {
-          maxFileSizeBytes: context.limits.maxFileSizeBytes,
-        });
+        const rawPkg = await readContextJson(context, rootPkg);
         packageScripts = extractPackageJsonScripts(rawPkg);
       } catch {
         packageScripts = undefined;

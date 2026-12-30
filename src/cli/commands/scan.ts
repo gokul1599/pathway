@@ -2,6 +2,8 @@ import { Command, InvalidArgumentError } from 'commander';
 import { PathwayError } from '../../core/errors.js';
 import { scanRepository } from '../../core/scanner.js';
 import type { ScanOptions } from '../../core/types.js';
+import { scanGitHubRepository } from '../../github/scanner.js';
+import { isRemoteUrlInput } from '../../github/url.js';
 import { formatJsonReport } from '../formatters/json.js';
 import { formatTerminalReport } from '../formatters/terminal.js';
 
@@ -9,6 +11,7 @@ interface ScanCommandFlags {
   json?: boolean;
   maxFiles?: number;
   maxDepth?: number;
+  ref?: string;
 }
 
 function parsePositiveInteger(value: string): number {
@@ -26,19 +29,54 @@ export function createScanCommand(): Command {
   const command = new Command('scan');
 
   command
-    .description('Safely inspect a local repository and report its structure, stack, and onboarding essentials')
-    .argument('[path]', 'Path to the local repository directory', '.')
+    .description(
+      'Safely inspect a local repository directory or a GitHub repository URL (read-only static analysis).',
+    )
+    .argument(
+      '[target]',
+      'Local repository path or canonical GitHub URL (https://github.com/owner/repository)',
+      '.',
+    )
     .option('--json', 'Output the scan report as machine-readable JSON')
-    .option('--max-files <number>', 'Maximum number of files to scan', parsePositiveInteger)
-    .option('--max-depth <number>', 'Maximum directory depth to traverse', parsePositiveInteger)
-    .action(async (targetPath: string, flags: ScanCommandFlags) => {
-      const scanOptions: ScanOptions = {
-        ...(flags.maxFiles !== undefined ? { maxFiles: flags.maxFiles } : {}),
-        ...(flags.maxDepth !== undefined ? { maxDepth: flags.maxDepth } : {}),
-      };
-
+    .option('--ref <ref>', 'Git branch, tag, or commit SHA to scan (remote GitHub URLs only)')
+    .option('--max-files <number>', 'Maximum number of files / tree entries to scan', parsePositiveInteger)
+    .option('--max-depth <number>', 'Maximum directory depth to traverse (local scans)', parsePositiveInteger)
+    .addHelpText(
+      'after',
+      [
+        '',
+        'Examples:',
+        '  pathway scan .',
+        '  pathway scan https://github.com/owner/repository',
+        '  pathway scan https://github.com/owner/repository --ref main --json',
+        '',
+        'Authentication (private repos / higher rate limits):',
+        '  Set the GITHUB_TOKEN environment variable (read-only Metadata and Contents permissions).',
+        '  Public repositories work without a token. Tokens are never accepted as CLI flags.',
+      ].join('\n'),
+    )
+    .action(async (target: string, flags: ScanCommandFlags) => {
       try {
-        const report = await scanRepository(targetPath, scanOptions);
+        let report;
+        if (isRemoteUrlInput(target)) {
+          report = await scanGitHubRepository(target, {
+            ...(flags.ref !== undefined ? { ref: flags.ref } : {}),
+            ...(flags.maxFiles !== undefined ? { limits: { maxTreeEntries: flags.maxFiles } } : {}),
+          });
+        } else {
+          if (flags.ref !== undefined) {
+            throw new PathwayError(
+              'INVALID_REPOSITORY_PATH',
+              'The --ref flag is only supported when scanning a GitHub repository URL.',
+            );
+          }
+          const scanOptions: ScanOptions = {
+            ...(flags.maxFiles !== undefined ? { maxFiles: flags.maxFiles } : {}),
+            ...(flags.maxDepth !== undefined ? { maxDepth: flags.maxDepth } : {}),
+          };
+          report = await scanRepository(target, scanOptions);
+        }
+
         const output = flags.json === true ? formatJsonReport(report) : formatTerminalReport(report);
         process.stdout.write(`${output}\n`);
       } catch (error) {
