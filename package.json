@@ -15,7 +15,12 @@
     "build:action": "node scripts/build-action.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dev:dashboard": "npm --prefix apps/dashboard run dev",
+    "build:dashboard": "npm run build && npm --prefix apps/dashboard run build",
+    "typecheck:dashboard": "npm --prefix apps/dashboard run typecheck",
+    "test:dashboard": "npm --prefix apps/dashboard run test",
+    "test:e2e:dashboard": "npm --prefix apps/dashboard run test:e2e"
   },
   "dependencies": {
     "commander": "^14.0.3"

@@ -7,3 +7,10 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+apps/dashboard/node_modules/
+apps/dashboard/.next/
+apps/dashboard/next-env.d.ts
+apps/dashboard/tsconfig.tsbuildinfo
+apps/dashboard/test-results/
+apps/dashboard/playwright-report/
+apps/dashboard/e2e-screenshots/

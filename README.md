@@ -6,20 +6,21 @@ Pathway is an open-source developer onboarding and repository intelligence platf
 
 ## Status
 
-**Milestone 5 — Remote GitHub Repository Intelligence** (complete).
+**Milestone P7 — Preparing initial public release (`v0.1.0`).** Pathway has not yet been tagged, published to npm, or listed on the GitHub Marketplace. See [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) for draft release notes.
 
 ## Capabilities
 
-| Capability | Local CLI | Remote GitHub CLI | GitHub Action |
-| --- | --- | --- | --- |
-| Safe read-only repository scanning | Yes | Yes (no `git clone`) | Yes |
-| Structure, language, framework, dependency analysis | Yes | Yes | Yes |
-| Documentation & README static verification | Yes | Yes | Yes |
-| Setup intelligence & contribution guidance | Yes | Yes | Yes |
-| Beginner roadmap & explainable readiness score | Yes | Yes | Yes |
-| Terminal & JSON reports | Yes | Yes | Yes (saved to `RUNNER_TEMP`) |
-| GitHub Step Summary Markdown report | — | — | Yes |
-| Configurable CI failure policies | — | — | Yes |
+| Capability | Local CLI | Remote GitHub CLI | GitHub Action | Web Dashboard |
+| --- | --- | --- | --- | --- |
+| Safe read-only repository scanning | Yes | Yes (no `git clone`) | Yes | Yes (via `POST /api/scan`) |
+| Structure, language, framework, dependency analysis | Yes | Yes | Yes | Yes |
+| Documentation & README static verification | Yes | Yes | Yes | Yes |
+| Setup intelligence & contribution guidance | Yes | Yes | Yes | Yes |
+| Beginner roadmap & explainable readiness score | Yes | Yes | Yes | Yes |
+| Terminal & JSON reports | Yes | Yes | Yes (saved to `RUNNER_TEMP`) | Copy & download JSON |
+| GitHub Step Summary Markdown report | — | — | Yes | — |
+| Configurable CI failure policies | — | — | Yes | — |
+| Local browser scan history (max 10) | — | — | — | Yes (`localStorage`) |
 
 ## Installation & Development
 
@@ -99,7 +100,7 @@ If GitHub truncates a recursive Git tree, Pathway falls back to bounded non-recu
 
 ## GitHub Actions Integration
 
-Save as `.github/workflows/pathway.yml` in a consumer repository (replace `@v1` with a real published release tag or verified full-length commit SHA once released):
+Save as `.github/workflows/pathway.yml` in a consumer repository (uses `v0.1.0` as the planned initial release target — substitute a real published tag or verified full-length commit SHA once released; never use `v1` for a `0.1.0` release):
 
 ```yaml
 name: Pathway Onboarding Check
@@ -121,7 +122,7 @@ jobs:
 
       - name: Run Pathway
         id: pathway
-        uses: gokul1599/pathway@v1 # Replace with a real published release/SHA once available
+        uses: gokul1599/pathway@v0.1.0 # Planned initial release tag (not yet published)
         with:
           scan-path: '.'
           fail-on: 'never'
@@ -151,12 +152,33 @@ jobs:
 - **TOCTOU races (local)**: Mitigated with `lstat`, `realpath`, `O_NOFOLLOW`, and `fstat`.
 - **Lightweight manifest parsers**: `pyproject.toml` and `Cargo.toml` use section-based parsing rather than a full TOML engine.
 
+## Web Dashboard (`apps/dashboard/`)
+
+An isolated Next.js App Router + Tailwind CSS v4 web dashboard that calls Pathway's existing `scanGitHubRepository()` engine server-side via `POST /api/scan` — zero duplicated analyzers or scoring logic.
+
+```bash
+npm install
+npm run build
+npm --prefix apps/dashboard install
+npm run dev:dashboard
+```
+
+Open `http://localhost:3000`. Configure optional server-side `GITHUB_TOKEN` (never `NEXT_PUBLIC_GITHUB_TOKEN`) via `apps/dashboard/.env.local` (see [apps/dashboard/.env.example](apps/dashboard/.env.example)) for private repositories or higher API rate limits.
+
 ## Planned for Future Milestones
 
 Not yet implemented:
-- Next.js web dashboard
 - Pull request comments / Marketplace publication
 - AI-assisted insights
+- User accounts or cloud scan storage
+
+## Community & Governance
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Local setup, commands, architecture map, and PR guidelines.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant v2.1.
+- [SECURITY.md](SECURITY.md) — Supported versions and responsible disclosure instructions.
+- [SECURITY_DEPENDENCY_REVIEW.md](SECURITY_DEPENDENCY_REVIEW.md) — Milestone 1 dependency security audit record.
+- [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) — Draft release notes for the planned `v0.1.0` release.
 
 ## License
 

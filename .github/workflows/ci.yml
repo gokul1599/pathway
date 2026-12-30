@@ -38,3 +38,49 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install root dependencies and build core
+        run: npm ci && npm run build
+
+      - name: Install dashboard dependencies
+        run: npm --prefix apps/dashboard ci
+
+      - name: Typecheck dashboard
+        run: npm --prefix apps/dashboard run typecheck
+
+      - name: Test dashboard
+        run: npm --prefix apps/dashboard run test
+
+      - name: Build dashboard
+        run: npm --prefix apps/dashboard run build
+
+      - name: Install Playwright Chromium
+        run: npm --prefix apps/dashboard exec playwright install --with-deps chromium
+
+      - name: Run dashboard E2E tests (offline deterministic)
+        env:
+          SKIP_LIVE_E2E: 'true'
+        run: npm --prefix apps/dashboard run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard-playwright-report
+          path: |
+            apps/dashboard/playwright-report/
+            apps/dashboard/test-results/
+            apps/dashboard/e2e-screenshots/
+          retention-days: 7
