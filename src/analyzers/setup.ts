@@ -1,0 +1,249 @@
+import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
+import { readJsonMetadataFile, readMetadataFile } from '../fs/reader.js';
+import type { DependenciesSummary } from './dependencies.js';
+import type { DocsSummary } from './docs.js';
+
+export interface RuntimeRequirement {
+  readonly name: string;
+  readonly versionHint?: string;
+  readonly source: string;
+}
+
+export interface SetupSummary {
+  readonly runtimes: readonly RuntimeRequirement[];
+  readonly packageManagers: readonly string[];
+  readonly ambiguousPackageManagers: boolean;
+  readonly installCommand?: string;
+  readonly devCommand?: string;
+  readonly buildCommand?: string;
+  readonly testCommand?: string;
+  readonly availableScripts: readonly string[];
+  readonly envExamplePresent: boolean;
+  readonly ciPresent: boolean;
+  readonly evidenceNotes: readonly string[];
+}
+
+function sanitizeVersionHint(raw: string): string | undefined {
+  const firstLine = raw.split(/\r?\n/)[0]?.trim() ?? '';
+  if (firstLine.length === 0 || firstLine.length > 32) {
+    return undefined;
+  }
+  if (!/^[vV0-9^~><=.*\s-]+$/.test(firstLine)) {
+    return undefined;
+  }
+  return firstLine;
+}
+
+function readPackageJsonInfo(raw: unknown): {
+  scripts: Record<string, string>;
+  nodeEngine?: string;
+} {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { scripts: {} };
+  }
+  const record = raw as Record<string, unknown>;
+  const scripts: Record<string, string> = {};
+  const rawScripts = record['scripts'];
+  if (typeof rawScripts === 'object' && rawScripts !== null && !Array.isArray(rawScripts)) {
+    for (const [k, v] of Object.entries(rawScripts)) {
+      if (typeof v === 'string') {
+        scripts[k] = v;
+      }
+    }
+  }
+  const engines = record['engines'];
+  let nodeEngine: string | undefined;
+  if (typeof engines === 'object' && engines !== null && !Array.isArray(engines)) {
+    const rawNode = (engines as Record<string, unknown>)['node'];
+    if (typeof rawNode === 'string') {
+      nodeEngine = sanitizeVersionHint(rawNode);
+    }
+  }
+  return {
+    scripts,
+    ...(nodeEngine !== undefined ? { nodeEngine } : {}),
+  };
+}
+
+function pickJsRunner(managers: readonly string[]): string {
+  if (managers.includes('pnpm')) return 'pnpm';
+  if (managers.includes('Yarn')) return 'yarn';
+  if (managers.includes('Bun')) return 'bun';
+  return 'npm';
+}
+
+export const setupAnalyzer: Analyzer = {
+  id: 'setup',
+  name: 'Setup Intelligence Analyzer',
+
+  async analyze(context: AnalyzerContext): Promise<AnalyzerResult> {
+    const deps = context.previousMetadata?.['dependencies'] as DependenciesSummary | undefined;
+    const docs = context.previousMetadata?.['docs'] as DocsSummary | undefined;
+
+    const rootFiles = new Map(
+      context.entries
+        .filter((e) => e.type === 'file' && e.depth === 1)
+        .map((e) => [e.name.toLowerCase(), e.relativePath]),
+    );
+
+    const runtimes: RuntimeRequirement[] = [];
+    const evidenceNotes: string[] = [];
+    const findings: Finding[] = [];
+
+    let scripts: Record<string, string> = {};
+    let nodeEngine: string | undefined;
+
+    const pkgPath = rootFiles.get('package.json');
+    if (pkgPath !== undefined) {
+      try {
+        const rawPkg = await readJsonMetadataFile(context.rootPath, pkgPath, {
+          maxFileSizeBytes: context.limits.maxFileSizeBytes,
+        });
+        const info = readPackageJsonInfo(rawPkg);
+        scripts = info.scripts;
+        nodeEngine = info.nodeEngine;
+      } catch {
+        // Parse errors are already reported by dependenciesAnalyzer.
+      }
+    }
+
+    const nvmrcPath = rootFiles.get('.nvmrc') ?? rootFiles.get('.node-version');
+    let nvmVersion: string | undefined;
+    if (nvmrcPath !== undefined) {
+      try {
+        const text = await readMetadataFile(context.rootPath, nvmrcPath, {
+          maxFileSizeBytes: context.limits.maxFileSizeBytes,
+        });
+        nvmVersion = sanitizeVersionHint(text);
+      } catch {
+        nvmVersion = undefined;
+      }
+    }
+
+    if (pkgPath !== undefined || nvmrcPath !== undefined) {
+      const hint = nvmVersion ?? nodeEngine;
+      const source =
+        nvmVersion !== undefined && nvmrcPath !== undefined
+          ? nvmrcPath
+          : nodeEngine !== undefined
+            ? 'package.json engines.node'
+            : 'package.json';
+      runtimes.push({
+        name: 'Node.js',
+        ...(hint !== undefined ? { versionHint: hint } : {}),
+        source,
+      });
+    }
+
+    const pythonVersionPath = rootFiles.get('.python-version');
+    let pythonVersion: string | undefined;
+    if (pythonVersionPath !== undefined) {
+      try {
+        const text = await readMetadataFile(context.rootPath, pythonVersionPath, {
+          maxFileSizeBytes: context.limits.maxFileSizeBytes,
+        });
+        pythonVersion = sanitizeVersionHint(text);
+      } catch {
+        pythonVersion = undefined;
+      }
+    }
+
+    if (
+      rootFiles.has('pyproject.toml') ||
+      rootFiles.has('requirements.txt') ||
+      pythonVersionPath !== undefined
+    ) {
+      runtimes.push({
+        name: 'Python',
+        ...(pythonVersion !== undefined ? { versionHint: pythonVersion } : {}),
+        source: pythonVersionPath ?? (rootFiles.has('pyproject.toml') ? 'pyproject.toml' : 'requirements.txt'),
+      });
+    }
+
+    if (rootFiles.has('cargo.toml')) {
+      runtimes.push({ name: 'Rust', source: 'Cargo.toml' });
+    }
+    if (rootFiles.has('go.mod')) {
+      runtimes.push({ name: 'Go', source: 'go.mod' });
+    }
+
+    const packageManagers = deps?.packageManagers ?? [];
+    const ambiguous = deps?.ambiguousJsPackageManagers ?? false;
+    const availableScripts = Object.keys(scripts).sort((a, b) => a.localeCompare(b));
+
+    let installCommand: string | undefined;
+    let devCommand: string | undefined;
+    let buildCommand: string | undefined;
+    let testCommand: string | undefined;
+
+    if (ambiguous) {
+      evidenceNotes.push(
+        'Multiple JavaScript package manager indicators detected; install/run commands omitted to avoid guessing.',
+      );
+      findings.push({
+        id: 'setup-ambiguous-package-manager',
+        severity: 'warning',
+        category: 'setup',
+        title: 'Ambiguous JavaScript package manager',
+        message: 'Conflicting lockfiles prevent determining a single canonical install command.',
+        recommendation: 'Confirm which package manager is canonical in project documentation.',
+      });
+    } else if (pkgPath !== undefined) {
+      const runner = pickJsRunner(packageManagers);
+      installCommand = runner === 'yarn' ? 'yarn install' : `${runner} install`;
+      evidenceNotes.push(`Install command derived from ${pkgPath} and detected package manager (${runner}).`);
+
+      if (Object.prototype.hasOwnProperty.call(scripts, 'dev')) {
+        devCommand = runner === 'yarn' ? 'yarn dev' : `${runner} run dev`;
+        evidenceNotes.push('Development command supported by package.json scripts.dev.');
+      } else if (Object.prototype.hasOwnProperty.call(scripts, 'start')) {
+        devCommand = runner === 'yarn' ? 'yarn start' : `${runner} start`;
+        evidenceNotes.push('Start command supported by package.json scripts.start.');
+      }
+
+      if (Object.prototype.hasOwnProperty.call(scripts, 'build')) {
+        buildCommand = runner === 'yarn' ? 'yarn build' : `${runner} run build`;
+        evidenceNotes.push('Build command supported by package.json scripts.build.');
+      }
+
+      if (Object.prototype.hasOwnProperty.call(scripts, 'test')) {
+        testCommand = runner === 'yarn' ? 'yarn test' : `${runner} test`;
+        evidenceNotes.push('Test command supported by package.json scripts.test.');
+      }
+    } else if (packageManagers.includes('Poetry')) {
+      installCommand = 'poetry install';
+      evidenceNotes.push('Install command derived from Poetry project indicator.');
+    } else if (rootFiles.has('requirements.txt')) {
+      installCommand = 'pip install -r requirements.txt';
+      evidenceNotes.push('Install command derived from requirements.txt.');
+    } else if (rootFiles.has('cargo.toml')) {
+      buildCommand = 'cargo build';
+      testCommand = 'cargo test';
+      evidenceNotes.push('Build and test commands derived from Cargo.toml.');
+    } else if (rootFiles.has('go.mod')) {
+      installCommand = 'go mod download';
+      buildCommand = 'go build ./...';
+      testCommand = 'go test ./...';
+      evidenceNotes.push('Go module commands derived from go.mod.');
+    }
+
+    const summary: SetupSummary = {
+      runtimes,
+      packageManagers,
+      ambiguousPackageManagers: ambiguous,
+      ...(installCommand !== undefined ? { installCommand } : {}),
+      ...(devCommand !== undefined ? { devCommand } : {}),
+      ...(buildCommand !== undefined ? { buildCommand } : {}),
+      ...(testCommand !== undefined ? { testCommand } : {}),
+      availableScripts,
+      envExamplePresent: docs?.envExample ?? false,
+      ciPresent: docs?.ciWorkflows ?? false,
+      evidenceNotes,
+    };
+
+    return {
+      findings,
+      metadata: { setup: summary },
+    };
+  },
+};
