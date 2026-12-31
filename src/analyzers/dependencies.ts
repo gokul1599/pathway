@@ -1,3 +1,4 @@
+import { parse as parseToml } from 'smol-toml';
 import { InvalidMetadataFileError, PathwayError } from '../core/errors.js';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
 import { readContextJson, readContextText } from './io.js';
@@ -99,6 +100,23 @@ function parseRequirementsTxt(text: string): { deps: string[] } {
   return { deps };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function extractPep508PackageName(entry: unknown): string | undefined {
+  if (typeof entry !== 'string') {
+    return undefined;
+  }
+  const trimmed = entry.trim();
+  // Skip URL/VCS references so private index URLs or credentials can never be echoed.
+  if (trimmed.length === 0 || trimmed.includes('://') || trimmed.includes('@')) {
+    return undefined;
+  }
+  const match = /^([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(trimmed);
+  return match?.[1];
+}
+
 function parsePyprojectToml(text: string): {
   deps: string[];
   devDeps: string[];
@@ -106,112 +124,77 @@ function parsePyprojectToml(text: string): {
   isUv: boolean;
   isPep621: boolean;
 } {
+  let parsed: Record<string, unknown>;
+  try {
+    const raw = parseToml(text);
+    parsed = isRecord(raw) ? raw : {};
+  } catch {
+    // Never forward parser snippets that could echo private index URLs or credentials.
+    throw new InvalidMetadataFileError('Invalid TOML syntax in pyproject.toml.');
+  }
+
   const deps: string[] = [];
   const devDeps: string[] = [];
-  let isPoetry = false;
-  let isUv = false;
-  let isPep621 = false;
-  let currentSection = '';
-  let inProjectDepsArray = false;
-  let inOptionalDepsArray = false;
 
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line.length === 0 || line.startsWith('#')) {
-      continue;
-    }
-
-    // Handle valid TOML array-of-tables (e.g., [[tool.mypy.overrides]]) and standard tables ([project]),
-    // allowing trailing comments while still rejecting genuinely malformed section headers.
-    const arrayTableMatch = /^\[\[([^\[\]]+)\]\](?:\s*#.*)?$/.exec(line);
-    const tableMatch = /^\[([^\[\]]+)\](?:\s*#.*)?$/.exec(line);
-    const sectionHeader = arrayTableMatch?.[1] ?? tableMatch?.[1];
-    if (sectionHeader !== undefined) {
-      currentSection = sectionHeader.trim().toLowerCase();
-      inProjectDepsArray = false;
-      inOptionalDepsArray = false;
-      if (currentSection === 'tool.poetry' || currentSection.startsWith('tool.poetry.')) {
-        isPoetry = true;
-      } else if (currentSection === 'tool.uv' || currentSection.startsWith('tool.uv.')) {
-        isUv = true;
-      } else if (currentSection === 'project' || currentSection.startsWith('project.')) {
-        isPep621 = true;
-      }
-      continue;
-    }
-    if (line.startsWith('[')) {
-      if (!inProjectDepsArray && !inOptionalDepsArray) {
-        throw new InvalidMetadataFileError('Malformed section header in pyproject.toml.');
+  const project = isRecord(parsed['project']) ? parsed['project'] : undefined;
+  const isPep621 = project !== undefined;
+  if (project !== undefined) {
+    const projectDeps = project['dependencies'];
+    if (Array.isArray(projectDeps)) {
+      for (const item of projectDeps) {
+        const name = extractPep508PackageName(item);
+        if (name !== undefined) {
+          deps.push(name);
+        }
       }
     }
 
-    if (currentSection === 'project') {
-      if (/^dependencies\s*=\s*\[/.test(line)) {
-        inProjectDepsArray = !line.includes(']');
-        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-          if (match[1] !== undefined) {
-            deps.push(match[1]);
+    const optionalDeps = project['optional-dependencies'];
+    if (isRecord(optionalDeps)) {
+      for (const groupValues of Object.values(optionalDeps)) {
+        if (Array.isArray(groupValues)) {
+          for (const item of groupValues) {
+            const name = extractPep508PackageName(item);
+            if (name !== undefined) {
+              devDeps.push(name);
+            }
           }
         }
-        continue;
-      }
-      if (inProjectDepsArray) {
-        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-          if (match[1] !== undefined) {
-            deps.push(match[1]);
-          }
-        }
-        if (line.includes(']')) {
-          inProjectDepsArray = false;
-        }
-      }
-      continue;
-    }
-
-    if (currentSection === 'project.optional-dependencies') {
-      if (/^[A-Za-z0-9._-]+\s*=\s*\[/.test(line)) {
-        inOptionalDepsArray = !line.includes(']');
-        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-          if (match[1] !== undefined) {
-            devDeps.push(match[1]);
-          }
-        }
-        continue;
-      }
-      if (inOptionalDepsArray) {
-        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-          if (match[1] !== undefined) {
-            devDeps.push(match[1]);
-          }
-        }
-        if (line.includes(']')) {
-          inOptionalDepsArray = false;
-        }
-      }
-      continue;
-    }
-
-    if (currentSection === 'tool.poetry.dependencies') {
-      const keyMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/.exec(line);
-      if (keyMatch?.[1] !== undefined && keyMatch[1].toLowerCase() !== 'python') {
-        deps.push(keyMatch[1]);
-      }
-      continue;
-    }
-
-    if (
-      currentSection === 'tool.poetry.dev-dependencies' ||
-      /^tool\.poetry\.group\.[^.]+\.dependencies$/.test(currentSection)
-    ) {
-      const keyMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/.exec(line);
-      if (keyMatch?.[1] !== undefined) {
-        devDeps.push(keyMatch[1]);
       }
     }
   }
 
-  if (inProjectDepsArray || inOptionalDepsArray) {
-    throw new InvalidMetadataFileError('Unclosed dependencies array in pyproject.toml.');
+  const tool = isRecord(parsed['tool']) ? parsed['tool'] : undefined;
+  const uv = tool !== undefined && isRecord(tool['uv']) ? tool['uv'] : undefined;
+  const isUv = uv !== undefined;
+
+  const poetry = tool !== undefined && isRecord(tool['poetry']) ? tool['poetry'] : undefined;
+  const isPoetry = poetry !== undefined;
+  if (poetry !== undefined) {
+    const poetryDeps = poetry['dependencies'];
+    if (isRecord(poetryDeps)) {
+      for (const key of Object.keys(poetryDeps)) {
+        if (key.toLowerCase() !== 'python') {
+          deps.push(key);
+        }
+      }
+    }
+    const poetryDevDeps = poetry['dev-dependencies'];
+    if (isRecord(poetryDevDeps)) {
+      for (const key of Object.keys(poetryDevDeps)) {
+        devDeps.push(key);
+      }
+    }
+    const poetryGroups = poetry['group'];
+    if (isRecord(poetryGroups)) {
+      for (const group of Object.values(poetryGroups)) {
+        if (isRecord(group) && isRecord(group['dependencies'])) {
+          for (const key of Object.keys(group['dependencies'])) {
+            devDeps.push(key);
+          }
+        }
+      }
+    }
   }
 
   return { deps, devDeps, isPoetry, isUv, isPep621 };

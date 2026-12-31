@@ -1,0 +1,1 @@
+print("flask-style fixture")

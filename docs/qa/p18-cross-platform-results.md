@@ -7,9 +7,14 @@ Updated `.github/workflows/ci.yml` with a new `cross-platform` matrix job:
 - **Strategy:** `fail-fast: false`
 - **Steps per OS:** `npm ci` → `npm run typecheck` → `npm run build` → `npm run build:action` → `npm test`
 
-## Verification Status (Updated Upon Remote CI Run)
+## Verification Status (Verified — Run `52911535333`)
+- **GitHub Actions CI Run:** https://github.com/gokul1599/pathway/actions/runs/52911535333
+- **`verify` (`ubuntu-latest`):** SUCCESS (`13s`)
+- **`cross-platform (ubuntu-latest)`:** SUCCESS
+- **`cross-platform (windows-latest)`:** SUCCESS
+- **`cross-platform (macos-latest)`:** SUCCESS (`22s`)
+- **`dashboard` (`ubuntu-latest`, incl. Playwright Chromium E2E):** SUCCESS
 - **Local Windows (`win32`, Node.js `v24.19.0`):** PASS (`173/173` root, `19/19` dashboard, `9/9` Playwright E2E)
-- **GitHub-hosted `ubuntu-latest` / `windows-latest` / `macos-latest`:** Pending CI run triggered by the P18 push (results will be reported honestly from the actual workflow run).
 
 ## Standalone Action Compatibility
 - `gokul1599/pathway-action` was **not** modified.

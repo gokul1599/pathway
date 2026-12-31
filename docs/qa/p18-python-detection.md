@@ -33,5 +33,5 @@ Live scan of `https://github.com/fastapi/fastapi` reported `primaryLanguage: "Py
 | `python-poetry/poetry` | Python | `PEP 621` | `Poetry` | `poetry.lock` | 3 deps, 0 dev | None | PASS |
 | `psf/requests` | Python | `PEP 621` | `pip` | None | 4 deps, 2 dev | None | PASS |
 
-### Remaining Limitation
-`pallets/flask`'s `pyproject.toml` still triggered `Malformed section header in pyproject.toml.` — a line-level parser edge case outside `[project]` (likely a multiline array or inline bracket construct). Follow-up inspection was deferred after hitting GitHub's unauthenticated rate limit (`remaining: 0`).
+### Remaining Limitation (Resolved in P19)
+During P18, `pallets/flask`'s `pyproject.toml` triggered `Malformed section header in pyproject.toml.` in the custom line-level TOML parser. In P19, `parsePyprojectToml()` was replaced with `smol-toml@1.9.1` (full TOML 1.0 compliance) and verified against a comprehensive Flask-style regression fixture (`tests/fixtures/python-flask-style/`). Live GitHub re-scan of `pallets/flask` remained blocked by unauthenticated GitHub rate limit (`remaining: 0`) during P19.

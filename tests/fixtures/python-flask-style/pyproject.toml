@@ -1,0 +1,59 @@
+[build-system]
+requires = ["flit_core<4"]
+build-backend = "flit_core.buildapi"
+
+[project] # inline comment on section header
+name = "flask-style-sample"
+version = "1.0.0"
+description = """
+Synthetic Flask-style pyproject.toml fixture with [brackets]
+and unicode: 日本語 🚀
+"""
+requires-python = ">=3.9"
+dependencies = [
+    # Comment inside multiline array
+    "blinker>=1.9.0",
+    "click>=8.1.3",
+    "itsdangerous>=2.2.0",
+    'jinja2>=3.1.2',
+    "markupsafe>=2.1.1",
+    "werkzeug>=3.1.0",
+]
+
+[project.optional-dependencies]
+async = ["asgiref>=3.2"]
+dotenv = ["python-dotenv"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[[tool.mypy.overrides]]
+module = [
+    "asgiref.*",
+    "dotenv.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning",
+]
+
+[tool.tox]
+env_list = ["py312", "style"]
+
+[tool.tox.env_run_base]
+commands = [
+    [
+        "pytest",
+        "-v",
+        "--tb=short",
+    ],
+]
+
+[tool.inline_example]
+mapping = { key = "value with [brackets]", nested = ["a", "b"] }
+empty = []
+escaped = "quote: \" slash: \\ bracket: ]"
