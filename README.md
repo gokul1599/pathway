@@ -12,8 +12,8 @@
 ## Distribution & Repositories
 
 - **Canonical source repository (this repo):** [gokul1599/pathway](https://github.com/gokul1599/pathway) — core scanner, CLI, remote GitHub scanner, and Next.js web dashboard (`v0.1.0`).
-- **Standalone GitHub Action repository:** [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) — lightweight Action-only distribution (**`v0.1.3`**).
-- **GitHub Marketplace:** [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) — install using `gokul1599/pathway-action@v0.1.3`.
+- **Standalone GitHub Action repository:** [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) — lightweight Action-only distribution (**`v0.1.4`**).
+- **GitHub Marketplace:** [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) — install using `gokul1599/pathway-action@v0.1.4`.
 
 *(Pathway is not yet published to npm.)*
 
@@ -39,7 +39,7 @@
 
 ## Quick Start — GitHub Action
 
-Add `.github/workflows/pathway.yml` to any repository using **`gokul1599/pathway-action@v0.1.3`**:
+Add `.github/workflows/pathway.yml` to any repository using **`gokul1599/pathway-action@v0.1.4`**:
 
 ```yaml
 name: Pathway Onboarding Check
@@ -63,7 +63,7 @@ jobs:
 
       - name: Run Pathway Repository Intelligence
         id: pathway
-        uses: gokul1599/pathway-action@v0.1.3
+        uses: gokul1599/pathway-action@v0.1.4
         with:
           scan-path: '.'
           fail-on: 'never'
