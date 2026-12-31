@@ -36,25 +36,25 @@ Pathway is maintained as two repositories with different distribution roles:
 
 | Distribution | Repository | Current status |
 | --- | --- | --- |
-| Canonical source, scanner core, CLI, and dashboard | [gokul1599/pathway](https://github.com/gokul1599/pathway) | Current development is on `main` (P24). Latest published source release: `v0.1.0`. |
-| Standalone GitHub Action | [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) | Latest published Action release: `v0.1.3`. Its `main` branch also contains the P24 enhancements. |
-| GitHub Marketplace | [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) | Install the published Action using `gokul1599/pathway-action@v0.1.3`. |
+| Canonical source, scanner core, CLI, and dashboard | [gokul1599/pathway](https://github.com/gokul1599/pathway) | Current development is on `main` (P25 launch documentation; P24 scanner enhancements). Latest published source release: `v0.1.0`. |
+| Standalone GitHub Action | [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) | Latest published Action release: `v0.1.4`. The release includes the P24 source-aware language and Cargo workspace enhancements. |
+| GitHub Marketplace | [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) | Install the published Action using `gokul1599/pathway-action@v0.1.4`. |
 
-**Release compatibility matters:** the source repository's current `main` branch and the standalone Action repository's current `main` branch include the P24 source-aware language and Cargo workspace enhancements. Those P24 enhancements are not part of the published Action tag `v0.1.3`. Use the published tag for the stable released Action; do not assume that a feature on `main` is already available in that tag. P24 release preparation is documented in [the release checklist](docs/qa/p24-release-checklist.md).
+**Release compatibility matters:** the standalone Action's published `v0.1.4` release includes the P24 source-aware language and Cargo workspace enhancements. The canonical source repository uses a separate release line; its latest published source release remains `v0.1.0`, while ongoing development is on `main`. Do not confuse the Action version with the source repository version. P24 release preparation is documented in [the release checklist](docs/qa/p24-release-checklist.md), and P25 launch validation is documented in the [launch-readiness report](docs/qa/p25-launch-readiness.md).
 
 The core project is **not yet published to npm**.
 
 ## Capabilities
 
-| Capability | Local CLI | Remote GitHub scan | Action `main` | Published Action `v0.1.3` | Web dashboard |
+| Capability | Local CLI | Remote GitHub scan | Action `main` | Published Action `v0.1.4` | Web dashboard |
 | --- | --- | --- | --- | --- | --- |
 | Read-only repository scanning | Yes | Yes, without cloning | Yes | Yes | Yes, remote repositories |
 | Structure, language counts, framework indicators | Yes | Yes | Yes | Yes | Yes |
 | Dependency, manifest, and lockfile analysis | Yes | Yes | Yes | Yes | Yes |
 | Documentation and README evidence checks | Yes | Yes | Yes | Yes | Yes |
 | Setup hints, beginner roadmap, readiness score | Yes | Yes | Yes | Yes | Yes |
-| Source-aware primary-language result (P24) | Scan report | Scan report | Yes | Not in this release | Not shown in current UI |
-| Cargo workspace context (P24) | Scan report | Scan report | Yes | Not in this release | Not shown in current UI |
+| Source-aware primary-language result (P24) | Scan report | Scan report | Yes | Yes | Not shown in current UI |
+| Cargo workspace context (P24) | Scan report | Scan report | Yes | Yes | Not shown in current UI |
 | Terminal and JSON reports | Yes | Yes | JSON file output | JSON file output | Copy/download JSON |
 | GitHub Step Summary Markdown | — | — | Yes | Yes | — |
 | Configurable CI failure policies | — | — | Yes | Yes | — |
@@ -100,7 +100,7 @@ The dashboard presents repository identity, structure, technology, dependencies,
 
 ## Quick Start — GitHub Action
 
-The latest **published** GitHub Action release is `v0.1.3`. Add `.github/workflows/pathway.yml` to a repository:
+The latest **published** GitHub Action release is `v0.1.4`. Add `.github/workflows/pathway.yml` to a repository:
 
 ```yaml
 name: Pathway Onboarding Check
@@ -124,7 +124,7 @@ jobs:
 
       - name: Run Pathway Repository Intelligence
         id: pathway
-        uses: gokul1599/pathway-action@v0.1.3
+        uses: gokul1599/pathway-action@v0.1.4
         with:
           scan-path: '.'
           fail-on: 'never'
@@ -326,12 +326,9 @@ The latest recorded P24 full regression snapshot reports:
 - **V8 coverage:** 88.60% statements, 80.71% branches, 94.41% functions, and 88.57% lines.
 - **Dependency audits:** zero reported vulnerabilities in the root and dashboard audit runs.
 
-The latest core `main` commit also has successful GitHub Actions runs:
+P25's live compatibility refresh scanned **10/10 public repositories** with **0 blocked scans, 0 truncated scans, and 0 parse errors**. This is owner-run benchmark evidence, not external adoption; the early-adopter pilot remains at a zero-invitation baseline until outreach is approved and sent. See the [P25 benchmark refresh](docs/adoption/p25-benchmark-refresh.md), [P25 launch-readiness report](docs/qa/p25-launch-readiness.md), and [P25 adoption scorecard](docs/adoption/p25-adoption-scorecard.md) for the distinction between technical validation and actual adoption.
 
-- [CI run #17](https://github.com/gokul1599/pathway/actions/runs/52918969965).
-- [Pathway Onboarding Check run #12](https://github.com/gokul1599/pathway/actions/runs/52918970051).
-
-See [P24 coverage and regression results](docs/qa/p24-coverage-results.md) and the [P24 release checklist](docs/qa/p24-release-checklist.md) for the underlying evidence.
+See [P24 coverage and regression results](docs/qa/p24-coverage-results.md) and the [P24 release checklist](docs/qa/p24-release-checklist.md) for the full source-code regression baseline.
 
 ## Current Limitations
 
@@ -359,6 +356,11 @@ See [P24 coverage and regression results](docs/qa/p24-coverage-results.md) and t
 
 ### Adoption and product validation
 
+- [P25 Product One-Pager](docs/adoption/p25-product-one-pager.md) — concise positioning and product overview.
+- [P25 Demo Guide](docs/adoption/p25-demo-guide.md) — walkthrough using real Flask and Axum scan outputs.
+- [P25 Pilot Plan](docs/adoption/p25-pilot-plan.md) — two-week voluntary early-adopter validation experiment.
+- [P25 Pilot Tracker](docs/adoption/p25-pilot-tracker.md) and [Adoption Scorecard](docs/adoption/p25-adoption-scorecard.md) — record actual outreach, installations, feedback, and repeat-use signals.
+- [P25 Outreach Pack](docs/adoption/p25-outreach-pack.md) and [Owner Launch Checklist](docs/adoption/p25-owner-launch-checklist.md) — drafts and owner-controlled launch actions; drafts are not sent.
 - [Demo Script](docs/adoption/demo-script.md) — walkthrough for showing Pathway to a first-time user.
 - [Outreach Kit](docs/adoption/outreach-kit.md) — early-adopter outreach material.
 - [Early-Adopter Tracker](docs/adoption/early-adopter-tracker.md) — pilot participant and feedback tracking template.
