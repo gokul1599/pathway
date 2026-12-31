@@ -12,7 +12,7 @@ Internal engineering review based on the current `v0.1.0` source / `v0.1.2` Acti
 | **TypeScript** | Yes (`.ts`, `.mts`, `.cts`, `.tsx`) | Same as JS + `tsconfig.json` allowlisted | Same as JS + `engines.node` / `.nvmrc` / `.node-version` | **Detected & covered by automated tests** |
 | **React / Next.js** | Via `package.json` deps | `package.json` | Static framework indicator + `app/`/`pages/` layout patterns | **Detected & covered by automated tests** |
 | **Python** | Yes (`.py`, `.pyi`, `.pyw`) | `requirements.txt` (line parser), `pyproject.toml` (`smol-toml@1.9.1`, TOML 1.0 compliant), `poetry.lock`, `uv.lock` | `PEP 621` metadata standard (distinct from package manager); FastAPI, Django, Flask indicators; `pip`/`Poetry`/`uv` detection | **Detected, fixture-tested & live-verified** (`pallets/flask`, `fastapi/fastapi`, `python-poetry/poetry`, `psf/requests`) |
-| **Rust** | Yes (`.rs`) | `Cargo.toml` (basic sections), `Cargo.lock` | `cargo build` / `cargo test` setup hints | **Detected & covered by automated tests** |
+| **Rust** | Yes (`.rs`) | `Cargo.toml` (`smol-toml@1.9.1`, TOML 1.0 compliant), `Cargo.lock` | Target-specific deps, dev/build deps, `cargo build`/`test` hints | **Detected, fixture-tested & live-verified** (`BurntSushi/ripgrep`, `tokio-rs/axum`) |
 | **Go** | Yes (`.go`) | `go.mod` (line parser), `go.sum` | `go mod download` / `go build` / `go test` setup hints | **Detected & covered by automated tests** |
 | **Vue / Angular / Django / Flask** | Via `package.json` / Python manifests | Same as JS / Python | Mapped in `languages.ts` indicator lists | **Detected & fixture-tested** (P17 `p17-tech-matrix.test.ts`) |
 | **Java** | Yes (`.java`) | `pom.xml`, `build.gradle`, `build.gradle.kts` listed as known manifests only (no parser) | None | **Detected, NOT adequately tested** |
@@ -22,5 +22,4 @@ Internal engineering review based on the current `v0.1.0` source / `v0.1.2` Acti
 
 ## Highest-Priority Testing & Support Gaps
 
-1. **Full TOML parsing for `Cargo.toml`** (`pyproject.toml` now uses `smol-toml@1.9.1`; `Cargo.toml` still uses basic section parsing).
-2. **Java (`pom.xml` / Gradle), Ruby (`Gemfile`), and PHP (`composer.json`)** manifest parsers if expanding beyond JS/TS, Python, Rust, and Go.
+1. **Java (`pom.xml` / Gradle), Ruby (`Gemfile`), and PHP (`composer.json`)** manifest parsers if expanding beyond JS/TS, Python, Rust, and Go.
