@@ -6,7 +6,7 @@ import { readContextJson, readContextText } from './io.js';
 export interface ManifestSummary {
   readonly path: string;
   readonly ecosystem: string;
-  readonly parseMode: 'json' | 'line-parser' | 'basic-toml-sections' | 'existence-only';
+  readonly parseMode: 'json' | 'line-parser' | 'toml' | 'basic-toml-sections' | 'existence-only';
   readonly dependencyCount: number;
   readonly devDependencyCount: number;
   readonly dependencies: readonly string[];
@@ -200,36 +200,43 @@ function parsePyprojectToml(text: string): {
   return { deps, devDeps, isPoetry, isUv, isPep621 };
 }
 
+function addRecordKeys(source: unknown, target: string[]): void {
+  if (!isRecord(source)) {
+    return;
+  }
+  for (const key of Object.keys(source)) {
+    if (key.length > 0) {
+      target.push(key);
+    }
+  }
+}
+
 function parseCargoToml(text: string): { deps: string[]; devDeps: string[] } {
+  let parsed: Record<string, unknown>;
+  try {
+    const raw = parseToml(text);
+    parsed = isRecord(raw) ? raw : {};
+  } catch {
+    // Never forward parser snippets that could echo private VCS URLs or credentials.
+    throw new InvalidMetadataFileError('Invalid TOML syntax in Cargo.toml.');
+  }
+
   const deps: string[] = [];
   const devDeps: string[] = [];
-  let currentSection = '';
 
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line.length === 0 || line.startsWith('#')) {
-      continue;
-    }
+  addRecordKeys(parsed['dependencies'], deps);
+  addRecordKeys(parsed['dev-dependencies'], devDeps);
+  addRecordKeys(parsed['build-dependencies'], devDeps);
 
-    const sectionMatch = /^\[([^\]]+)\]$/.exec(line);
-    if (sectionMatch?.[1] !== undefined) {
-      currentSection = sectionMatch[1].trim().toLowerCase();
-      continue;
-    }
-    if (line.startsWith('[')) {
-      throw new InvalidMetadataFileError('Malformed section header in Cargo.toml.');
-    }
-
-    if (currentSection === 'dependencies') {
-      const keyMatch = /^([A-Za-z0-9_-]+)\s*=/.exec(line);
-      if (keyMatch?.[1] !== undefined) {
-        deps.push(keyMatch[1]);
+  const targets = parsed['target'];
+  if (isRecord(targets)) {
+    for (const targetEntry of Object.values(targets)) {
+      if (!isRecord(targetEntry)) {
+        continue;
       }
-    } else if (currentSection === 'dev-dependencies' || currentSection === 'build-dependencies') {
-      const keyMatch = /^([A-Za-z0-9_-]+)\s*=/.exec(line);
-      if (keyMatch?.[1] !== undefined) {
-        devDeps.push(keyMatch[1]);
-      }
+      addRecordKeys(targetEntry['dependencies'], deps);
+      addRecordKeys(targetEntry['dev-dependencies'], devDeps);
+      addRecordKeys(targetEntry['build-dependencies'], devDeps);
     }
   }
 
@@ -447,7 +454,7 @@ export const dependenciesAnalyzer: Analyzer = {
         parsedManifests.push({
           path: pyprojectPath,
           ecosystem: 'python',
-          parseMode: 'basic-toml-sections',
+          parseMode: 'toml',
           dependencyCount: new Set(deps).size,
           devDependencyCount: new Set(devDeps).size,
           dependencies: cappedDeps.list,
@@ -459,7 +466,7 @@ export const dependenciesAnalyzer: Analyzer = {
           id: 'deps-pyproject-toml-parse-error',
           manifestPath: pyprojectPath,
           ecosystem: 'python',
-          parseMode: 'basic-toml-sections',
+          parseMode: 'toml',
           error,
         });
       }
@@ -476,7 +483,7 @@ export const dependenciesAnalyzer: Analyzer = {
         parsedManifests.push({
           path: cargoPath,
           ecosystem: 'rust',
-          parseMode: 'basic-toml-sections',
+          parseMode: 'toml',
           dependencyCount: new Set(deps).size,
           devDependencyCount: new Set(devDeps).size,
           dependencies: cappedDeps.list,
@@ -488,7 +495,7 @@ export const dependenciesAnalyzer: Analyzer = {
           id: 'deps-cargo-toml-parse-error',
           manifestPath: cargoPath,
           ecosystem: 'rust',
-          parseMode: 'basic-toml-sections',
+          parseMode: 'toml',
           error,
         });
       }

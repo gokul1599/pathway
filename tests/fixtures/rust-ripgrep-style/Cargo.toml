@@ -1,0 +1,54 @@
+[package]
+name = "ripgrep-style-sample"
+version = "14.1.0"
+edition = "2021"
+description = """
+Synthetic ripgrep-style Cargo.toml fixture with [brackets]
+and unicode: 日本語
+"""
+
+[[bin]]
+name = "rg"
+path = "crates/core/main.rs"
+
+[[test]]
+name = "integration"
+path = "tests/tests.rs"
+
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2021"
+
+[dependencies]
+anyhow = "1.0"
+bstr = { version = "1.10", default-features = false }
+grep = "0.3"
+ignore = "0.4"
+lexopt = "0.3"
+log = "0.4"
+serde_json = "1.0"
+termcolor = "1.4"
+textwrap = "0.16"
+
+[target.'cfg(all(target_env = "musl", target_pointer_width = "64"))'.dependencies.tikv-jemallocator]
+version = "0.6"
+
+[dev-dependencies]
+serde = "1.0"
+serde_derive = "1.0"
+walkdir = "2.5"
+
+[features]
+default = []
+pcre2 = ["grep/pcre2"]
+
+[profile.release]
+debug = true
+
+[package.metadata.deb]
+assets = [
+    ["target/release/rg", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/ripgrep/", "644"],
+]
