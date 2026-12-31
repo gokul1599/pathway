@@ -1,0 +1,225 @@
+{
+  "benchmarkVersion": "1.1.0",
+  "generatedAt": "2026-12-31T12:27:41.411Z",
+  "totalRepos": 25,
+  "scannedOk": 25,
+  "scanFailures": 0,
+  "scanCoveragePct": 100,
+  "mismatchCount": 0,
+  "passed": true,
+  "summary": {
+    "primaryLanguage": {
+      "tp": 25,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100,
+      "recall": 100,
+      "f1": 100,
+      "exactMatchRate": 100
+    },
+    "packageManagers": {
+      "tp": 22,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100,
+      "recall": 100,
+      "f1": 100,
+      "exactMatchRate": 100
+    },
+    "manifests": {
+      "tp": 28,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100,
+      "recall": 100,
+      "f1": 100,
+      "exactMatchRate": 100
+    },
+    "lockfiles": {
+      "tp": 14,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100,
+      "recall": 100,
+      "f1": 100,
+      "exactMatchRate": 100
+    },
+    "frameworks": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100,
+      "recall": 100,
+      "f1": 100,
+      "exactMatchRate": 100
+    }
+  },
+  "rows": [
+    {
+      "repo": "pallets/flask",
+      "sha": "49943b5a94413a530761350f04e896f76e8d620e",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "sha": "0a3e1fb457630be2825290c25cb681d915560c32",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "python-poetry/poetry",
+      "sha": "1f82b0cfe5e50b3e8a79458ccbac9df67b82a76c",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "psf/requests",
+      "sha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "encode/httpx",
+      "sha": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "sindresorhus/is",
+      "sha": "ebf76d950e570188d1edb44dffdcb659de12e5ae",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "colinhacks/zod",
+      "sha": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "vitejs/vite",
+      "sha": "744c1c3c6a98234674b51a081467c4c17e16337f",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "expressjs/express",
+      "sha": "2b40687138943154feb41dbf378b3c795db54c72",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "vuejs/core",
+      "sha": "1d11d9d02fc16658559e7ca2a625008ea1fca241",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "sveltejs/svelte",
+      "sha": "5c1f91766d0f00846ca87cd2f9a7373efee69607",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "gin-gonic/gin",
+      "sha": "151065a00ee345545a7017968d1eedcf3c4cd8dc",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "cli/cli",
+      "sha": "fea3a83c6647560cbab9245ac8c3056a7c78e646",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "spf13/cobra",
+      "sha": "7e347144575b042e329f09a3d14110197f6d293a",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "go-chi/chi",
+      "sha": "7a71d40988a63728d8a700c0667325ed29fd3933",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "gorilla/mux",
+      "sha": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "sha": "496a9db8afade4e21334133af92fabff15f7cf4e",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "tokio-rs/axum",
+      "sha": "133278535090f868058bdc2969e74d63a00fd161",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "serde-rs/serde",
+      "sha": "8efca92505350244fc238dedb719d9d28b00bb21",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "clap-rs/clap",
+      "sha": "275db34ea9ac56b0f07bba784ab77a535bb492cc",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "astral-sh/uv",
+      "sha": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "google/gson",
+      "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "mockito/mockito",
+      "sha": "660f57630fd3e2e8c11115e97832bf6d4cd1f7ba",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "apache/commons-lang",
+      "sha": "b27fdbfbc626a65df28591199245c06a81da8848",
+      "ok": true,
+      "diffs": {}
+    },
+    {
+      "repo": "spring-projects/spring-petclinic",
+      "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+      "ok": true,
+      "diffs": {}
+    }
+  ],
+  "securityRegressionCases": [
+    {
+      "repo": "vercel/next.js",
+      "sha": "bb76135c102b581f3ca4aa07cef0047b71cf727e",
+      "expectedOutcome": "blocked",
+      "expectedGuard": "maxResponseSizeBytes (5 MB bounded response guard)",
+      "reason": "Recursive tree response exceeds Pathway's 5 MB GitHub API response-size cap; must remain blocked."
+    },
+    {
+      "repo": "junit-team/junit5",
+      "sha": "2768a843eb39d73ef3c6ec46542a1caad3d9d83b",
+      "expectedOutcome": "blocked",
+      "expectedGuard": "strict HTTP redirect rejection (301)",
+      "reason": "Renamed repository returns HTTP 301; Pathway intentionally rejects redirects rather than following them."
+    }
+  ]
+}

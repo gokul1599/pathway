@@ -1,31 +1,249 @@
 {
-  "benchmarkVersion": "1.0.0",
-  "description": "P30 Gold-Standard 25-Repository Accuracy Benchmark with immutable pinned commit SHAs. Ground truth focuses on supported Pathway detections (primaryLanguage, packageManagers, manifests, lockfiles, frameworks). Note: manually curated sample — not statistically representative of all GitHub repositories.",
+  "benchmarkVersion": "1.1.0",
+  "description": "P30.1 Gold-Standard 25-Repository Accuracy Benchmark with immutable pinned commit SHAs and auditable source evidence. Manually curated sample — not statistically representative of all GitHub repositories.",
+  "securityRegressionCases": [
+    {
+      "repo": "vercel/next.js",
+      "sha": "bb76135c102b581f3ca4aa07cef0047b71cf727e",
+      "expectedOutcome": "blocked",
+      "expectedGuard": "maxResponseSizeBytes (5 MB bounded response guard)",
+      "reason": "Recursive tree response exceeds Pathway's 5 MB GitHub API response-size cap; must remain blocked."
+    },
+    {
+      "repo": "junit-team/junit5",
+      "sha": "2768a843eb39d73ef3c6ec46542a1caad3d9d83b",
+      "expectedOutcome": "blocked",
+      "expectedGuard": "strict HTTP redirect rejection (301)",
+      "reason": "Renamed repository returns HTTP 301; Pathway intentionally rejects redirects rather than following them."
+    }
+  ],
   "repositories": [
-    { "repo": "pallets/flask", "sha": "49943b5a94413a530761350f04e896f76e8d620e", "ecosystem": "python", "expected": { "primaryLanguage": "Python", "packageManagers": ["uv"], "manifests": ["pyproject.toml"], "lockfiles": ["uv.lock"], "frameworks": ["Flask"] } },
-    { "repo": "fastapi/fastapi", "sha": "0a3e1fb457630be2825290c25cb681d915560c32", "ecosystem": "python", "expected": { "primaryLanguage": "Python", "packageManagers": ["uv"], "manifests": ["pyproject.toml"], "lockfiles": ["uv.lock"], "frameworks": [] } },
-    { "repo": "python-poetry/poetry", "sha": "1f82b0cfe5e50b3e8a79458ccbac9df67b82a76c", "ecosystem": "python", "expected": { "primaryLanguage": "Python", "packageManagers": ["Poetry"], "manifests": ["pyproject.toml"], "lockfiles": ["poetry.lock"], "frameworks": [] } },
-    { "repo": "psf/requests", "sha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "ecosystem": "python", "expected": { "primaryLanguage": "Python", "packageManagers": ["pip"], "manifests": ["pyproject.toml"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "encode/httpx", "sha": "e347fb5e93b91f7cf63a575f595f33db8d90fe20", "ecosystem": "python", "expected": { "primaryLanguage": "Python", "packageManagers": ["pip"], "manifests": ["pyproject.toml"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "sindresorhus/is", "sha": "ebf76d950e570188d1edb44dffdcb659de12e5ae", "ecosystem": "js-ts", "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["npm (inferred)"], "manifests": ["package.json"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "colinhacks/zod", "sha": "43ef1883df72bf73116cd49c5f9e5be057a6ced1", "ecosystem": "js-ts", "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] } },
-    { "repo": "vitejs/vite", "sha": "744c1c3c6a98234674b51a081467c4c17e16337f", "ecosystem": "js-ts", "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] } },
-    { "repo": "expressjs/express", "sha": "2b40687138943154feb41dbf378b3c795db54c72", "ecosystem": "js-ts", "expected": { "primaryLanguage": "JavaScript", "packageManagers": ["npm (inferred)"], "manifests": ["package.json"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "vuejs/core", "sha": "1d11d9d02fc16658559e7ca2a625008ea1fca241", "ecosystem": "js-ts", "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] } },
-    { "repo": "vercel/next.js", "sha": "bb76135c102b581f3ca4aa07cef0047b71cf727e", "ecosystem": "js-ts", "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] } },
-    { "repo": "gin-gonic/gin", "sha": "151065a00ee345545a7017968d1eedcf3c4cd8dc", "ecosystem": "go", "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] } },
-    { "repo": "cli/cli", "sha": "fea3a83c6647560cbab9245ac8c3056a7c78e646", "ecosystem": "go", "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] } },
-    { "repo": "spf13/cobra", "sha": "7e347144575b042e329f09a3d14110197f6d293a", "ecosystem": "go", "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] } },
-    { "repo": "go-chi/chi", "sha": "7a71d40988a63728d8a700c0667325ed29fd3933", "ecosystem": "go", "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] } },
-    { "repo": "gorilla/mux", "sha": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265", "ecosystem": "go", "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] } },
-    { "repo": "BurntSushi/ripgrep", "sha": "496a9db8afade4e21334133af92fabff15f7cf4e", "ecosystem": "rust", "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": ["Cargo.lock"], "frameworks": [] } },
-    { "repo": "tokio-rs/axum", "sha": "133278535090f868058bdc2969e74d63a00fd161", "ecosystem": "rust", "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": ["Cargo.lock"], "frameworks": [] } },
-    { "repo": "serde-rs/serde", "sha": "8efca92505350244fc238dedb719d9d28b00bb21", "ecosystem": "rust", "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "clap-rs/clap", "sha": "275db34ea9ac56b0f07bba784ab77a535bb492cc", "ecosystem": "rust", "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "astral-sh/uv", "sha": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d", "ecosystem": "rust", "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo", "uv"], "manifests": ["Cargo.toml", "pyproject.toml"], "lockfiles": ["Cargo.lock", "uv.lock"], "frameworks": [] } },
-    { "repo": "google/gson", "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd", "ecosystem": "java", "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["pom.xml"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "junit-team/junit5", "sha": "2768a843eb39d73ef3c6ec46542a1caad3d9d83b", "ecosystem": "java", "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["build.gradle.kts"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "apache/commons-lang", "sha": "b27fdbfbc626a65df28591199245c06a81da8848", "ecosystem": "java", "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["pom.xml"], "lockfiles": [], "frameworks": [] } },
-    { "repo": "spring-projects/spring-petclinic", "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c", "ecosystem": "java", "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["pom.xml"], "lockfiles": [], "frameworks": [] } }
+    {
+      "repo": "pallets/flask",
+      "sha": "49943b5a94413a530761350f04e896f76e8d620e",
+      "ecosystem": "python",
+      "expected": { "primaryLanguage": "Python", "packageManagers": ["uv"], "manifests": ["pyproject.toml"], "lockfiles": ["uv.lock"], "frameworks": ["Flask"] },
+      "evidence": [
+        { "field": "frameworks", "path": "pyproject.toml", "type": "manifest-declaration", "note": "PEP 621 project.classifiers includes 'Framework :: Flask'." },
+        { "field": "lockfiles", "path": "uv.lock", "type": "tree-entry", "note": "uv.lock exists at repository root." }
+      ]
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "sha": "0a3e1fb457630be2825290c25cb681d915560c32",
+      "ecosystem": "python",
+      "expected": { "primaryLanguage": "Python", "packageManagers": ["uv"], "manifests": ["pyproject.toml"], "lockfiles": ["uv.lock"], "frameworks": ["FastAPI"] },
+      "evidence": [
+        { "field": "frameworks", "path": "pyproject.toml", "type": "manifest-declaration", "note": "Corrected in P30.1: project.classifiers explicitly includes 'Framework :: FastAPI'." },
+        { "field": "lockfiles", "path": "uv.lock", "type": "tree-entry", "note": "uv.lock exists at repository root." }
+      ]
+    },
+    {
+      "repo": "python-poetry/poetry",
+      "sha": "1f82b0cfe5e50b3e8a79458ccbac9df67b82a76c",
+      "ecosystem": "python",
+      "expected": { "primaryLanguage": "Python", "packageManagers": ["Poetry"], "manifests": ["pyproject.toml"], "lockfiles": ["poetry.lock"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "poetry.lock", "type": "tree-entry", "note": "poetry.lock exists at repository root." }
+      ]
+    },
+    {
+      "repo": "psf/requests",
+      "sha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea",
+      "ecosystem": "python",
+      "expected": { "primaryLanguage": "Python", "packageManagers": ["pip"], "manifests": ["pyproject.toml"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "pyproject.toml", "type": "tree-entry", "note": "Plain PEP 621 pyproject.toml without uv.lock or poetry.lock." }
+      ]
+    },
+    {
+      "repo": "encode/httpx",
+      "sha": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "ecosystem": "python",
+      "expected": { "primaryLanguage": "Python", "packageManagers": ["pip"], "manifests": ["pyproject.toml", "requirements.txt"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "pyproject.toml, requirements.txt", "type": "tree-entry", "note": "Corrected in P30.1: both pyproject.toml and requirements.txt exist at root." }
+      ]
+    },
+    {
+      "repo": "sindresorhus/is",
+      "sha": "ebf76d950e570188d1edb44dffdcb659de12e5ae",
+      "ecosystem": "js-ts",
+      "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["npm (inferred)"], "manifests": ["package.json"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "package.json", "type": "tree-entry", "note": "package.json present with no JS lockfile." }
+      ]
+    },
+    {
+      "repo": "colinhacks/zod",
+      "sha": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+      "ecosystem": "js-ts",
+      "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "pnpm-lock.yaml", "type": "tree-entry", "note": "pnpm-lock.yaml exists at repository root." }
+      ]
+    },
+    {
+      "repo": "vitejs/vite",
+      "sha": "744c1c3c6a98234674b51a081467c4c17e16337f",
+      "ecosystem": "js-ts",
+      "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] },
+      "evidence": [
+        { "field": "primaryLanguage", "path": "packages/*/src", "type": "tree-entry", "note": "Source-directory weighted classification identifies TypeScript." }
+      ]
+    },
+    {
+      "repo": "expressjs/express",
+      "sha": "2b40687138943154feb41dbf378b3c795db54c72",
+      "ecosystem": "js-ts",
+      "expected": { "primaryLanguage": "JavaScript", "packageManagers": ["npm (inferred)"], "manifests": ["package.json"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "package.json", "type": "tree-entry", "note": "package.json present with no JS lockfile." }
+      ]
+    },
+    {
+      "repo": "vuejs/core",
+      "sha": "1d11d9d02fc16658559e7ca2a625008ea1fca241",
+      "ecosystem": "js-ts",
+      "expected": { "primaryLanguage": "TypeScript", "packageManagers": ["pnpm"], "manifests": ["package.json"], "lockfiles": ["pnpm-lock.yaml"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "pnpm-lock.yaml", "type": "tree-entry", "note": "pnpm-lock.yaml exists at repository root." }
+      ]
+    },
+    {
+      "repo": "sveltejs/svelte",
+      "sha": "5c1f91766d0f00846ca87cd2f9a7373efee69607",
+      "ecosystem": "js-ts",
+      "expected": { "primaryLanguage": "JavaScript", "packageManagers": ["npm (inferred)"], "manifests": ["package.json"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "package.json", "type": "tree-entry", "note": "P30.1 replacement for vercel/next.js (kept in securityRegressionCases)." }
+      ]
+    },
+    {
+      "repo": "gin-gonic/gin",
+      "sha": "151065a00ee345545a7017968d1eedcf3c4cd8dc",
+      "ecosystem": "go",
+      "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "go.sum", "type": "tree-entry", "note": "go.sum exists at repository root." }
+      ]
+    },
+    {
+      "repo": "cli/cli",
+      "sha": "fea3a83c6647560cbab9245ac8c3056a7c78e646",
+      "ecosystem": "go",
+      "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "go.sum", "type": "tree-entry", "note": "go.sum exists at repository root." }
+      ]
+    },
+    {
+      "repo": "spf13/cobra",
+      "sha": "7e347144575b042e329f09a3d14110197f6d293a",
+      "ecosystem": "go",
+      "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": ["go.sum"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "go.sum", "type": "tree-entry", "note": "go.sum exists at repository root." }
+      ]
+    },
+    {
+      "repo": "go-chi/chi",
+      "sha": "7a71d40988a63728d8a700c0667325ed29fd3933",
+      "ecosystem": "go",
+      "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "go.mod", "type": "tree-entry", "note": "Corrected in P30.1: go.sum is absent at pinned root tree." }
+      ]
+    },
+    {
+      "repo": "gorilla/mux",
+      "sha": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+      "ecosystem": "go",
+      "expected": { "primaryLanguage": "Go", "packageManagers": ["Go modules"], "manifests": ["go.mod"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "go.mod", "type": "tree-entry", "note": "Corrected in P30.1: go.sum is absent at pinned root tree." }
+      ]
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "sha": "496a9db8afade4e21334133af92fabff15f7cf4e",
+      "ecosystem": "rust",
+      "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": ["Cargo.lock"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "Cargo.lock", "type": "tree-entry", "note": "Cargo.lock exists at repository root." }
+      ]
+    },
+    {
+      "repo": "tokio-rs/axum",
+      "sha": "133278535090f868058bdc2969e74d63a00fd161",
+      "ecosystem": "rust",
+      "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": ["Cargo.lock"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "Cargo.lock", "type": "tree-entry", "note": "Cargo.lock exists at repository root." }
+      ]
+    },
+    {
+      "repo": "serde-rs/serde",
+      "sha": "8efca92505350244fc238dedb719d9d28b00bb21",
+      "ecosystem": "rust",
+      "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "Cargo.toml", "type": "tree-entry", "note": "Cargo.toml exists at root; no Cargo.lock committed." }
+      ]
+    },
+    {
+      "repo": "clap-rs/clap",
+      "sha": "275db34ea9ac56b0f07bba784ab77a535bb492cc",
+      "ecosystem": "rust",
+      "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo"], "manifests": ["Cargo.toml"], "lockfiles": ["Cargo.lock"], "frameworks": [] },
+      "evidence": [
+        { "field": "lockfiles", "path": "Cargo.lock", "type": "tree-entry", "note": "Corrected in P30.1: Cargo.lock exists at pinned root tree." }
+      ]
+    },
+    {
+      "repo": "astral-sh/uv",
+      "sha": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d",
+      "ecosystem": "rust",
+      "expected": { "primaryLanguage": "Rust", "packageManagers": ["Cargo", "uv"], "manifests": ["Cargo.toml", "pyproject.toml"], "lockfiles": ["Cargo.lock", "uv.lock"], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "Cargo.toml, pyproject.toml", "type": "tree-entry", "note": "Hybrid Rust + Python repository with both lockfiles." }
+      ]
+    },
+    {
+      "repo": "google/gson",
+      "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+      "ecosystem": "java",
+      "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["pom.xml"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "pom.xml", "type": "tree-entry", "note": "pom.xml exists at root (existence-only in Pathway)." }
+      ]
+    },
+    {
+      "repo": "mockito/mockito",
+      "sha": "660f57630fd3e2e8c11115e97832bf6d4cd1f7ba",
+      "ecosystem": "java",
+      "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["build.gradle.kts"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "build.gradle.kts", "type": "tree-entry", "note": "P30.1 replacement for renamed junit-team/junit5 (kept in securityRegressionCases)." }
+      ]
+    },
+    {
+      "repo": "apache/commons-lang",
+      "sha": "b27fdbfbc626a65df28591199245c06a81da8848",
+      "ecosystem": "java",
+      "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["pom.xml"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "pom.xml", "type": "tree-entry", "note": "pom.xml exists at root." }
+      ]
+    },
+    {
+      "repo": "spring-projects/spring-petclinic",
+      "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+      "ecosystem": "java",
+      "expected": { "primaryLanguage": "Java", "packageManagers": [], "manifests": ["build.gradle", "pom.xml"], "lockfiles": [], "frameworks": [] },
+      "evidence": [
+        { "field": "manifests", "path": "build.gradle, pom.xml", "type": "tree-entry", "note": "Corrected in P30.1: both build.gradle and pom.xml exist at root." }
+      ]
+    }
   ]
 }
