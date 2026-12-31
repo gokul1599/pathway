@@ -1,6 +1,6 @@
 # Developer Outreach Kit
 
-> **Note:** These are draft templates prepared for manual review by the project owner. **Nothing has been sent.** Pathway is an early-stage open-source project (`v0.1.2` Action, `v0.1.0` source) with zero telemetry and no obligation to adopt.
+> **Note:** These are draft templates prepared for manual review by the project owner. **Nothing has been sent.** Pathway is an early-stage open-source project (`v0.1.4` Action, `v0.1.0` source) with zero telemetry and no obligation to adopt.
 
 ---
 
@@ -15,7 +15,7 @@ Hi everyone,
 I've been building **Pathway**, an early-stage open-source tool that analyzes a repository statically (without executing any code or requiring secrets) and writes an onboarding summary to the GitHub Step Summary — covering structure, languages, dependencies, documentation health, a beginner roadmap, and an explainable 100-point readiness score.
 
 If anyone wants to try it on a repository or fork:
-- Marketplace Action: https://github.com/marketplace/actions/pathway-repository-intelligence (`gokul1599/pathway-action@v0.1.2`)
+- Marketplace Action: https://github.com/marketplace/actions/pathway-repository-intelligence (`gokul1599/pathway-action@v0.1.4`)
 - Source & CLI: https://github.com/gokul1599/pathway
 - Early-access guide: https://github.com/gokul1599/pathway/blob/main/docs/early-access-testing.md
 
@@ -44,7 +44,7 @@ Best,
 
 ## C. LinkedIn Message
 
-Hi {{Name}} — I recently released **v0.1.1** of **Pathway**, an early-stage open-source GitHub Action and CLI that creates read-only onboarding summaries (structure, stack, setup hints, and explainable readiness score) in the GitHub Step Summary.
+Hi {{Name}} — I recently released **v0.1.4** of **Pathway**, an early-stage open-source GitHub Action and CLI that creates read-only onboarding summaries (structure, stack, setup hints, and explainable readiness score) in the GitHub Step Summary.
 
 Since you work with {{Ecosystem/Open Source}}, would you be open to trying it on a repo/fork and sharing blunt feedback? Totally optional: https://github.com/marketplace/actions/pathway-repository-intelligence
 
@@ -59,7 +59,7 @@ It scans a repo (read-only, zero scripts executed, no secrets needed) and gives 
 - Whether setup docs, tests, and `CONTRIBUTING.md` exist
 - A step-by-step beginner roadmap + explainable readiness score
 
-You can try it in GitHub Actions (`gokul1599/pathway-action@v0.1.2`), via CLI, or with the local web dashboard: https://github.com/gokul1599/pathway
+You can try it in GitHub Actions (`gokul1599/pathway-action@v0.1.4`), via CLI, or with the local web dashboard: https://github.com/gokul1599/pathway
 
 It's still early (`v0.1.x`), so if anything looks wrong or confusing, I'd love to hear your feedback!
 
@@ -71,7 +71,7 @@ Hi {{Name}},
 
 Thanks for maintaining {{Project}}! I'm building an early-stage open-source tool called **Pathway** focused on helping first-time contributors understand repository structure and onboarding docs without running any repository code.
 
-It's available on GitHub Marketplace (`gokul1599/pathway-action@v0.1.2`, requires only `contents: read`, no secrets). I'm looking for 5–10 maintainers to sanity-check whether its static findings and readiness rubric actually match real-world contributor experience.
+It's available on GitHub Marketplace (`gokul1599/pathway-action@v0.1.4`, requires only `contents: read`, no secrets). I'm looking for 5–10 maintainers to sanity-check whether its static findings and readiness rubric actually match real-world contributor experience.
 
 No obligation — if you're interested, the short testing guide is here: https://github.com/gokul1599/pathway/blob/main/docs/early-access-testing.md
 
@@ -79,7 +79,7 @@ No obligation — if you're interested, the short testing guide is here: https:/
 
 ## F. Discord / Slack Community Snippet
 
-Built an early-stage open-source GitHub Action called **Pathway** (`gokul1599/pathway-action@v0.1.2`) — read-only static analysis that posts a repository overview, setup hints, beginner roadmap, and explainable readiness score right in the GitHub Step Summary. Zero secrets, `contents: read` only, no code execution. Looking for honest feedback from 5–10 devs: https://github.com/gokul1599/pathway
+Built an early-stage open-source GitHub Action called **Pathway** (`gokul1599/pathway-action@v0.1.4`) — read-only static analysis that posts a repository overview, setup hints, beginner roadmap, and explainable readiness score right in the GitHub Step Summary. Zero secrets, `contents: read` only, no code execution. Looking for honest feedback from 5–10 devs: https://github.com/gokul1599/pathway
 
 ---
 
@@ -87,7 +87,7 @@ Built an early-stage open-source GitHub Action called **Pathway** (`gokul1599/pa
 
 Hi {{Name}},
 
-Just bumping this lightly in case it got buried — totally fine if you don't have time! If you do get a chance to try Pathway (`gokul1599/pathway-action@v0.1.2`) and notice anything inaccurate or confusing, even a quick note in https://github.com/gokul1599/pathway/issues helps a lot.
+Just bumping this lightly in case it got buried — totally fine if you don't have time! If you do get a chance to try Pathway (`gokul1599/pathway-action@v0.1.4`) and notice anything inaccurate or confusing, even a quick note in https://github.com/gokul1599/pathway/issues helps a lot.
 
 Thanks again,
 {{Your Name}}
