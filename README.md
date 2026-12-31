@@ -1,12 +1,21 @@
 # Pathway
 
-**Mission:** Every repository has a path. Help developers find theirs.
+**Every repository has a path. Help developers find theirs.**
 
-Pathway is an open-source developer onboarding and repository intelligence platform designed to help developers understand unfamiliar repositories, inspect setup expectations safely, and explore how to contribute.
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-Pathway%20Repository%20Intelligence-blue?logo=github)](https://github.com/marketplace/actions/pathway-repository-intelligence)
+[![Action Release](https://img.shields.io/github/v/release/gokul1599/pathway-action?label=action%20release)](https://github.com/gokul1599/pathway-action/releases/latest)
+[![Source Release](https://img.shields.io/github/v/release/gokul1599/pathway?label=source%20release)](https://github.com/gokul1599/pathway/releases/latest)
+[![CI](https://github.com/gokul1599/pathway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gokul1599/pathway/actions/workflows/ci.yml?query=branch%3Amain)
 
-## Status
+**Pathway** is an open-source developer onboarding and repository intelligence platform. It performs read-only static analysis on local directories and GitHub repositories to summarize structure, languages, dependencies, documentation health, setup expectations, a deterministic beginner roadmap, and an explainable 100-point readiness score.
 
-**Latest release: `v0.1.0`** — see [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md). Pathway is distributed via GitHub Releases and as a GitHub Action; it is not yet published to npm or listed on the GitHub Marketplace.
+## Distribution & Repositories
+
+- **Canonical source repository (this repo):** [gokul1599/pathway](https://github.com/gokul1599/pathway) — core scanner, CLI, remote GitHub scanner, and Next.js web dashboard (`v0.1.0`).
+- **Standalone GitHub Action repository:** [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) — lightweight Action-only distribution (**`v0.1.1`**).
+- **GitHub Marketplace:** [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) — install using `gokul1599/pathway-action@v0.1.1`.
+
+*(Pathway is not yet published to npm.)*
 
 ## Capabilities
 
@@ -17,14 +26,61 @@ Pathway is an open-source developer onboarding and repository intelligence platf
 | Documentation & README static verification | Yes | Yes | Yes | Yes |
 | Setup intelligence & contribution guidance | Yes | Yes | Yes | Yes |
 | Beginner roadmap & explainable readiness score | Yes | Yes | Yes | Yes |
-| Terminal & JSON reports | Yes | Yes | Yes (saved to `RUNNER_TEMP`) | Copy & download JSON |
+| Terminal & JSON reports | Yes | Yes | Yes (`RUNNER_TEMP`) | Copy & download JSON |
 | GitHub Step Summary Markdown report | — | — | Yes | — |
 | Configurable CI failure policies | — | — | Yes | — |
 | Local browser scan history (max 10) | — | — | — | Yes (`localStorage`) |
 
-## Installation & Development
+## Dashboard Preview
 
-Requires **Node.js >= 20.0.0** (GitHub Action runtime uses `node24`).
+![Pathway web dashboard report view](docs/assets/dashboard-report.png)
+
+![Pathway expanded onboarding readiness dimensions](docs/assets/dashboard-readiness-expanded.png)
+
+## Quick Start — GitHub Action
+
+Add `.github/workflows/pathway.yml` to any repository using **`gokul1599/pathway-action@v0.1.1`**:
+
+```yaml
+name: Pathway Onboarding Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  onboarding:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Pathway Repository Intelligence
+        id: pathway
+        uses: gokul1599/pathway-action@v0.1.1
+        with:
+          scan-path: '.'
+          fail-on: 'never'
+          write-summary: 'true'
+
+      - name: Display results
+        env:
+          READINESS_SCORE: ${{ steps.pathway.outputs.readiness-score }}
+          FINDINGS_COUNT: ${{ steps.pathway.outputs.findings-count }}
+        run: |
+          echo "Readiness Score: $READINESS_SCORE"
+          echo "Findings: $FINDINGS_COUNT"
+```
+
+## Quick Start — CLI & Development
+
+Requires **Node.js `>= 20.0.0`** (the GitHub Action runtime uses `node24`).
 
 ```bash
 npm install
@@ -34,127 +90,24 @@ npm run build:action
 npm test
 ```
 
-## CLI Usage
-
-Build the project first (`npm run build`), then run via `node dist/cli/index.js` (or `pathway` if linked/installed):
-
-### Local Repository Scanning
+### Local & Remote CLI Usage
 
 ```bash
-# Scan the current directory
+# Scan a local directory
 node dist/cli/index.js scan .
 
-# Machine-readable JSON output
-node dist/cli/index.js scan . --json
-
-# Override scan limits (clamped to system safety ceilings)
-node dist/cli/index.js scan . --max-files 5000 --max-depth 10
-```
-
-### Remote GitHub Repository Scanning (No Clone Required)
-
-```bash
-# Scan a public GitHub repository (no token required)
+# Scan a public GitHub repository (no clone, no token required)
 node dist/cli/index.js scan https://github.com/owner/repository
 
-# Scan a specific branch, tag, or commit SHA
-node dist/cli/index.js scan https://github.com/owner/repository --ref main
-
-# JSON output
-node dist/cli/index.js scan https://github.com/owner/repository --json
+# Scan a specific ref with JSON output
+node dist/cli/index.js scan https://github.com/owner/repository --ref main --json
 ```
 
-### Private Repositories & Rate Limits
-
-Public repositories work anonymously. For private repositories or higher API rate limits, set the **`GITHUB_TOKEN`** environment variable (Pathway never accepts a `--token` CLI flag):
-
-```powershell
-$env:GITHUB_TOKEN = "github_pat_..."
-node dist/cli/index.js scan https://github.com/owner/private-repo
-```
-
-**Recommended fine-grained token permissions (read-only):**
-- Repository **Metadata**: Read-only
-- Repository **Contents**: Read-only
-
-No write permissions, PR permissions, or admin permissions are required.
-
-### Partial / Truncated Scans
-
-If GitHub truncates a recursive Git tree, Pathway falls back to bounded non-recursive subtree traversal. When any remote or local limit is reached, `source.complete` is set to `false` and structured `source.limitations` explain why.
-
-## Remote Resource Limits
-
-| Limit | Default |
-| --- | --- |
-| `maxTreeEntries` | `10,000` |
-| `maxDirectoriesVisited` (fallback) | `100` |
-| `maxMetadataFiles` | `20` |
-| `maxFileSizeBytes` | `256 KB` |
-| `maxTotalMetadataBytes` | `1 MB` |
-| `maxRequests` | `120` |
-| `requestTimeoutMs` | `15,000 ms` |
-| `maxDurationMs` | `30,000 ms` |
-| `maxResponseSizeBytes` | `5 MB` |
-| `maxRetries` | `2` |
-
-## GitHub Actions Integration
-
-Save as `.github/workflows/pathway.yml` in a consumer repository (pin to a verified full-length commit SHA for strictest supply-chain security):
-
-```yaml
-name: Pathway Onboarding Check
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  onboarding:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Run Pathway
-        id: pathway
-        uses: gokul1599/pathway@v0.1.0
-        with:
-          scan-path: '.'
-          fail-on: 'never'
-          min-readiness-score: '60'
-          write-summary: 'true'
-
-      - name: Display outputs
-        run: |
-          echo "Readiness score: ${{ steps.pathway.outputs.readiness-score }}"
-          echo "Findings count: ${{ steps.pathway.outputs.findings-count }}"
-          echo "JSON report path: ${{ steps.pathway.outputs.report-path }}"
-```
-
-## Security Guarantees
-
-- **Read-only static inspection**: Pathway never clones target repositories, executes scripts, runs README commands, downloads full archives, or uses `child_process`, `eval()`, `new Function()`, or dynamic `import()` on target repository files.
-- **Pinned API host**: Remote requests go exclusively to `https://api.github.com`. Cross-host redirects are rejected.
-- **Strict URL validation**: Accepts only canonical `https://github.com/<owner>/<repository>` URLs (rejects HTTP, non-GitHub hosts, embedded credentials, unexpected ports, queries, fragments, extra path segments, malformed encoding, and traversal).
-- **Allowlisted bounded reads**: Only allowlisted metadata files (`package.json`, `requirements.txt`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `.nvmrc`, `.node-version`, `.python-version`, and root `README*`) are fetched or read. `.env`, private keys, credentials, symlinks, and submodules are never read or traversed.
-- **Token safety**: Tokens are read only from `GITHUB_TOKEN`, never logged, never placed in URLs, and never included in errors.
-- **GitHub Actions hardening**: Maintained workflow actions (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0) are pinned by full commit SHA and run on `node24`.
-
-## Current Limitations
-
-- **Static analysis only**: Neither local nor remote scanning proves a repository will install, build, or run successfully.
-- **GitHub API rate limits**: Unauthenticated requests are subject to GitHub's lower anonymous rate limit.
-- **TOCTOU races (local)**: Mitigated with `lstat`, `realpath`, `O_NOFOLLOW`, and `fstat`.
-- **Lightweight manifest parsers**: `pyproject.toml` and `Cargo.toml` use section-based parsing rather than a full TOML engine.
+For private repositories or higher GitHub API rate limits, set `GITHUB_TOKEN` as an environment variable with read-only **Metadata** and **Contents** permissions (never pass tokens as CLI flags).
 
 ## Web Dashboard (`apps/dashboard/`)
 
-An isolated Next.js App Router + Tailwind CSS v4 web dashboard that calls Pathway's existing `scanGitHubRepository()` engine server-side via `POST /api/scan` — zero duplicated analyzers or scoring logic.
+An isolated Next.js App Router + Tailwind CSS v4 application reusing Pathway's compiled core via `POST /api/scan`:
 
 ```bash
 npm install
@@ -163,22 +116,32 @@ npm --prefix apps/dashboard install
 npm run dev:dashboard
 ```
 
-Open `http://localhost:3000`. Configure optional server-side `GITHUB_TOKEN` (never `NEXT_PUBLIC_GITHUB_TOKEN`) via `apps/dashboard/.env.local` (see [apps/dashboard/.env.example](apps/dashboard/.env.example)) for private repositories or higher API rate limits.
+Open `http://localhost:3000`. Configure optional server-side `GITHUB_TOKEN` (never `NEXT_PUBLIC_GITHUB_TOKEN`) via `apps/dashboard/.env.local` (see [apps/dashboard/.env.example](apps/dashboard/.env.example)).
 
-## Planned for Future Milestones
+## Security Guarantees
 
-Not yet implemented:
-- Pull request comments / Marketplace publication
-- AI-assisted insights
-- User accounts or cloud scan storage
+- **Read-only static inspection:** Never clones target repositories, executes scripts, runs README commands, downloads full archives, or uses `child_process`, `eval()`, `new Function()`, or dynamic `import()` on target repository files.
+- **Pinned API host:** Remote requests go exclusively to `https://api.github.com`; cross-host redirects are rejected.
+- **Strict URL & path validation:** Enforces canonical `https://github.com/<owner>/<repository>` URLs and `path.relative` root containment.
+- **Allowlisted bounded reads & secret exclusion:** `.env`, private keys, credentials, symlinks, and submodules are never read or traversed.
+- **Hardened dashboard API:** `TRUST_PROXY`-gated IP extraction, `application/json` content-type enforcement (`415`), streaming `4096`-byte body cap (`413`), rate/concurrency limits, and production CSP without `'unsafe-eval'`.
 
-## Community & Governance
+## Current Limitations
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) — Local setup, commands, architecture map, and PR guidelines.
+- **Static analysis only:** Neither local nor remote scanning proves a repository will install, build, or run successfully.
+- **Lightweight manifest parsers:** `pyproject.toml` and `Cargo.toml` use section-based parsing rather than a full TOML engine.
+- **CSP `'unsafe-inline'`:** Retained in `script-src` for Next.js App Router hydration scripts on statically prerendered pages.
+- **See [docs/technology-compatibility.md](docs/technology-compatibility.md)** for exact language/framework test coverage status.
+
+## Community, Feedback & Documentation
+
+- [docs/early-access-testing.md](docs/early-access-testing.md) — Early-adopter guide and feedback questions.
+- [docs/technology-compatibility.md](docs/technology-compatibility.md) — Evidence-based language & framework coverage report.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Setup, scripts, architecture map, and PR guidelines.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant v2.1.
 - [SECURITY.md](SECURITY.md) — Supported versions and responsible disclosure instructions.
 - [SECURITY_DEPENDENCY_REVIEW.md](SECURITY_DEPENDENCY_REVIEW.md) — Milestone 1 dependency security audit record.
-- [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) — Release notes for `v0.1.0`.
+- [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) — Release notes for canonical source `v0.1.0`.
 
 ## License
 

@@ -1,0 +1,40 @@
+name: Bug report
+description: Report an issue with Pathway's CLI, scanner, GitHub Action, or dashboard.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Do not paste secrets, tokens, or private repository contents into this issue.**
+        For security vulnerabilities, see [SECURITY.md](../../SECURITY.md).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - GitHub Action (gokul1599/pathway-action)
+        - CLI (local scan)
+        - CLI (remote GitHub URL scan)
+        - Web dashboard (apps/dashboard)
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pathway version / Action tag
+      placeholder: v0.1.1
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe expected vs actual behavior and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: OS, Node.js version, browser (if dashboard), or GitHub runner OS.
