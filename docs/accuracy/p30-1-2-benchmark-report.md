@@ -3,10 +3,10 @@
 ## Provenance
 
 - **Scanner implementation revision:** `d355e5d65cbf10f58a80b726721909d9c5da9437`
-- **Benchmark runner revision:** `0151078f83d3dc5c1948a52d4440365846247331`
-- **Repository HEAD revision:** `0151078f83d3dc5c1948a52d4440365846247331`
+- **Benchmark runner revision:** `a91828d92258365fb7dbfdb90b720d3f0261ce64`
+- **Repository HEAD revision:** `a91828d92258365fb7dbfdb90b720d3f0261ce64`
 - **Benchmark definition version:** `1.3.0`
-- **Run timestamp:** `2026-12-31T19:37:18.297Z`
+- **Run timestamp:** `2026-12-31T20:02:30.654Z`
 
 ## Summary
 
