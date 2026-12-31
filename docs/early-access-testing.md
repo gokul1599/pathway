@@ -40,7 +40,7 @@ jobs:
 
       - name: Run Pathway Repository Intelligence
         id: pathway
-        uses: gokul1599/pathway-action@v0.1.1
+        uses: gokul1599/pathway-action@v0.1.2
         with:
           scan-path: '.'
           fail-on: 'never'
@@ -80,7 +80,7 @@ A high score indicates strong documented onboarding signals. It does **not** gua
 ## Static-Analysis Limitations
 
 - Pathway never executes target repository scripts, commands, or workflows.
-- `pyproject.toml` and `Cargo.toml` use lightweight section-based parsing rather than a full TOML spec engine.
+- `pyproject.toml` uses **`smol-toml@1.9.1`** (TOML 1.0 compliant, safe error handling). `Cargo.toml` uses lightweight section-based parsing rather than a full TOML spec engine.
 - Framework detections are static metadata indicators, not runtime proof.
 
 ## Feedback Questions

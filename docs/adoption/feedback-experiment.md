@@ -2,7 +2,7 @@
 
 ## Goal
 
-Invite **5–10 external developers** to try Pathway (`gokul1599/pathway-action@v0.1.1`, CLI, or local dashboard) on a real repository and collect honest qualitative feedback.
+Invite **5–10 external developers** to try Pathway (`gokul1599/pathway-action@v0.1.2`, CLI, or local dashboard) on a real repository and collect honest qualitative feedback.
 
 > **Privacy & Ethics:** Participation is voluntary. Do not collect personal information, add telemetry, or require phone-home tracking.
 

@@ -12,8 +12,8 @@
 ## Distribution & Repositories
 
 - **Canonical source repository (this repo):** [gokul1599/pathway](https://github.com/gokul1599/pathway) — core scanner, CLI, remote GitHub scanner, and Next.js web dashboard (`v0.1.0`).
-- **Standalone GitHub Action repository:** [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) — lightweight Action-only distribution (**`v0.1.1`**).
-- **GitHub Marketplace:** [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) — install using `gokul1599/pathway-action@v0.1.1`.
+- **Standalone GitHub Action repository:** [gokul1599/pathway-action](https://github.com/gokul1599/pathway-action) — lightweight Action-only distribution (**`v0.1.2`**).
+- **GitHub Marketplace:** [Pathway Repository Intelligence](https://github.com/marketplace/actions/pathway-repository-intelligence) — install using `gokul1599/pathway-action@v0.1.2`.
 
 *(Pathway is not yet published to npm.)*
 
@@ -39,7 +39,7 @@
 
 ## Quick Start — GitHub Action
 
-Add `.github/workflows/pathway.yml` to any repository using **`gokul1599/pathway-action@v0.1.1`**:
+Add `.github/workflows/pathway.yml` to any repository using **`gokul1599/pathway-action@v0.1.2`**:
 
 ```yaml
 name: Pathway Onboarding Check
@@ -63,7 +63,7 @@ jobs:
 
       - name: Run Pathway Repository Intelligence
         id: pathway
-        uses: gokul1599/pathway-action@v0.1.1
+        uses: gokul1599/pathway-action@v0.1.2
         with:
           scan-path: '.'
           fail-on: 'never'
@@ -129,7 +129,7 @@ Open `http://localhost:3000`. Configure optional server-side `GITHUB_TOKEN` (nev
 ## Current Limitations
 
 - **Static analysis only:** Neither local nor remote scanning proves a repository will install, build, or run successfully.
-- **Lightweight manifest parsers:** `pyproject.toml` and `Cargo.toml` use section-based parsing rather than a full TOML engine.
+- **Manifest parsers:** `pyproject.toml` uses **`smol-toml@1.9.1`** (TOML 1.0 compliant, safe error handling without leaking private URLs/credentials) with independent `PEP 621`, `uv`, `Poetry`, and `pip` detection. `Cargo.toml` still uses lightweight section-based parsing rather than a full TOML engine.
 - **CSP `'unsafe-inline'`:** Retained in `script-src` for Next.js App Router hydration scripts on statically prerendered pages.
 - **See [docs/technology-compatibility.md](docs/technology-compatibility.md)** for exact language/framework test coverage status.
 

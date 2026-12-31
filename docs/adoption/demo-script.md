@@ -2,7 +2,7 @@
 
 ## 30-Second Introduction
 
-> "Have you ever opened a new open-source repo and spent 20 minutes just figuring out what framework it uses, which package manager is canonical, or where the tests live? **Pathway** solves that with read-only static analysis. Drop `gokul1599/pathway-action@v0.1.1` into GitHub Actions — zero secrets, `contents: read` only, no code execution — and it generates a structured Step Summary with stack detection, documentation checks, a beginner roadmap, and an explainable 100-point readiness score. You can also run it from the CLI or web dashboard."
+> "Have you ever opened a new open-source repo and spent 20 minutes just figuring out what framework it uses, which package manager is canonical, or where the tests live? **Pathway** solves that with read-only static analysis. Drop `gokul1599/pathway-action@v0.1.2` into GitHub Actions — zero secrets, `contents: read` only, no code execution — and it generates a structured Step Summary with stack detection, documentation checks, a beginner roadmap, and an explainable 100-point readiness score. You can also run it from the CLI or web dashboard."
 
 ---
 
@@ -17,7 +17,7 @@
 - Point out three things:
   1. `permissions: contents: read` (no secrets, no write permissions).
   2. Pinned `actions/checkout` (`v7.0.1` SHA).
-  3. `uses: gokul1599/pathway-action@v0.1.1` with `fail-on: 'never'` and `write-summary: 'true'`.
+  3. `uses: gokul1599/pathway-action@v0.1.2` with `fail-on: 'never'` and `write-summary: 'true'`.
 
 ### 0:55–1:20 — Running the Scanner
 - Trigger `workflow_dispatch` (or show the real completed run [52820770811](https://github.com/gokul1599/pathway/actions/runs/52820770811), which completed in `6s` on `ubuntu-latest`).
