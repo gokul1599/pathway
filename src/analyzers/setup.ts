@@ -1,5 +1,12 @@
 import { parse as parseToml } from 'smol-toml';
-import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
+import type {
+  Analyzer,
+  AnalyzerContext,
+  AnalyzerResult,
+  EvidenceClassification,
+  EvidenceConfidence,
+  Finding,
+} from '../core/types.js';
 import { readContextJson, readContextText } from './io.js';
 import type { DependenciesSummary } from './dependencies.js';
 import type { DocsSummary } from './docs.js';
@@ -10,6 +17,15 @@ export interface RuntimeRequirement {
   readonly source: string;
 }
 
+export interface CommandEvidence {
+  readonly kind: 'install' | 'dev' | 'build' | 'test';
+  readonly command: string;
+  readonly source: string;
+  readonly classification: EvidenceClassification;
+  readonly confidence: EvidenceConfidence;
+  readonly explanation: string;
+}
+
 export interface SetupSummary {
   readonly runtimes: readonly RuntimeRequirement[];
   readonly packageManagers: readonly string[];
@@ -18,6 +34,7 @@ export interface SetupSummary {
   readonly devCommand?: string;
   readonly buildCommand?: string;
   readonly testCommand?: string;
+  readonly commands?: readonly CommandEvidence[];
   readonly availableScripts: readonly string[];
   readonly envExamplePresent: boolean;
   readonly ciPresent: boolean;
@@ -195,6 +212,7 @@ export const setupAnalyzer: Analyzer = {
     let devCommand: string | undefined;
     let buildCommand: string | undefined;
     let testCommand: string | undefined;
+    const commands: CommandEvidence[] = [];
 
     if (ambiguous) {
       evidenceNotes.push(
@@ -212,44 +230,152 @@ export const setupAnalyzer: Analyzer = {
       const runner = pickJsRunner(packageManagers);
       installCommand = runner === 'yarn' ? 'yarn install' : `${runner} install`;
       evidenceNotes.push(`Install command derived from ${pkgPath} and detected package manager (${runner}).`);
+      commands.push({
+        kind: 'install',
+        command: installCommand,
+        source: pkgPath,
+        classification: 'INFERRED',
+        confidence: packageManagers.some((m) => !m.includes('inferred')) ? 'high' : 'medium',
+        explanation: `Derived from ${pkgPath} and detected package manager (${runner}).`,
+      });
 
       if (Object.prototype.hasOwnProperty.call(scripts, 'dev')) {
         devCommand = runner === 'yarn' ? 'yarn dev' : `${runner} run dev`;
         evidenceNotes.push('Development command supported by package.json scripts.dev.');
+        commands.push({
+          kind: 'dev',
+          command: devCommand,
+          source: pkgPath,
+          classification: 'DIRECT',
+          confidence: 'high',
+          explanation: `Directly backed by ${pkgPath} scripts.dev.`,
+        });
       } else if (Object.prototype.hasOwnProperty.call(scripts, 'start')) {
         devCommand = runner === 'yarn' ? 'yarn start' : `${runner} start`;
         evidenceNotes.push('Start command supported by package.json scripts.start.');
+        commands.push({
+          kind: 'dev',
+          command: devCommand,
+          source: pkgPath,
+          classification: 'DIRECT',
+          confidence: 'high',
+          explanation: `Directly backed by ${pkgPath} scripts.start.`,
+        });
       }
 
       if (Object.prototype.hasOwnProperty.call(scripts, 'build')) {
         buildCommand = runner === 'yarn' ? 'yarn build' : `${runner} run build`;
         evidenceNotes.push('Build command supported by package.json scripts.build.');
+        commands.push({
+          kind: 'build',
+          command: buildCommand,
+          source: pkgPath,
+          classification: 'DIRECT',
+          confidence: 'high',
+          explanation: `Directly backed by ${pkgPath} scripts.build.`,
+        });
       }
 
       if (Object.prototype.hasOwnProperty.call(scripts, 'test')) {
         testCommand = runner === 'yarn' ? 'yarn test' : `${runner} test`;
         evidenceNotes.push('Test command supported by package.json scripts.test.');
+        commands.push({
+          kind: 'test',
+          command: testCommand,
+          source: pkgPath,
+          classification: 'DIRECT',
+          confidence: 'high',
+          explanation: `Directly backed by ${pkgPath} scripts.test.`,
+        });
       }
     } else if (packageManagers.includes('uv')) {
       installCommand = 'uv sync';
-      evidenceNotes.push(
-        'Inferred contributor environment sync command from uv lockfile/configuration (not executed; consult contributor guide for exact dev setup).',
-      );
+      const note =
+        'Inferred contributor environment sync command from uv lockfile/configuration (not executed; consult contributor guide for exact dev setup).';
+      evidenceNotes.push(note);
+      commands.push({
+        kind: 'install',
+        command: installCommand,
+        source: rootFiles.has('uv.lock') ? 'uv.lock' : 'pyproject.toml',
+        classification: 'INFERRED',
+        confidence: 'medium',
+        explanation: note,
+      });
     } else if (packageManagers.includes('Poetry')) {
       installCommand = 'poetry install';
       evidenceNotes.push('Install command derived from Poetry project indicator.');
+      commands.push({
+        kind: 'install',
+        command: installCommand,
+        source: rootFiles.has('poetry.lock') ? 'poetry.lock' : 'pyproject.toml',
+        classification: 'INFERRED',
+        confidence: 'medium',
+        explanation: 'Inferred from Poetry lockfile/configuration (not executed).',
+      });
     } else if (rootFiles.has('requirements.txt')) {
       installCommand = 'pip install -r requirements.txt';
       evidenceNotes.push('Install command derived from requirements.txt.');
+      commands.push({
+        kind: 'install',
+        command: installCommand,
+        source: 'requirements.txt',
+        classification: 'INFERRED',
+        confidence: 'medium',
+        explanation: 'Inferred from requirements.txt (not executed).',
+      });
     } else if (rootFiles.has('cargo.toml')) {
       buildCommand = 'cargo build';
       testCommand = 'cargo test';
       evidenceNotes.push('Build and test commands derived from Cargo.toml.');
+      commands.push(
+        {
+          kind: 'build',
+          command: buildCommand,
+          source: 'Cargo.toml',
+          classification: 'INFERRED',
+          confidence: 'medium',
+          explanation: 'Inferred standard Cargo build command (not executed).',
+        },
+        {
+          kind: 'test',
+          command: testCommand,
+          source: 'Cargo.toml',
+          classification: 'INFERRED',
+          confidence: 'medium',
+          explanation: 'Inferred standard Cargo test command (not executed).',
+        },
+      );
     } else if (rootFiles.has('go.mod')) {
       installCommand = 'go mod download';
       buildCommand = 'go build ./...';
       testCommand = 'go test ./...';
       evidenceNotes.push('Go module commands derived from go.mod.');
+      commands.push(
+        {
+          kind: 'install',
+          command: installCommand,
+          source: 'go.mod',
+          classification: 'INFERRED',
+          confidence: 'medium',
+          explanation: 'Inferred standard Go module download command (not executed).',
+        },
+        {
+          kind: 'build',
+          command: buildCommand,
+          source: 'go.mod',
+          classification: 'INFERRED',
+          confidence: 'medium',
+          explanation: 'Inferred standard Go build command (not executed).',
+        },
+        {
+          kind: 'test',
+          command: testCommand,
+          source: 'go.mod',
+          classification: 'INFERRED',
+          confidence: 'medium',
+          explanation: 'Inferred standard Go test command (not executed).',
+        },
+      );
     }
 
     const summary: SetupSummary = {
@@ -260,6 +386,7 @@ export const setupAnalyzer: Analyzer = {
       ...(devCommand !== undefined ? { devCommand } : {}),
       ...(buildCommand !== undefined ? { buildCommand } : {}),
       ...(testCommand !== undefined ? { testCommand } : {}),
+      ...(commands.length > 0 ? { commands } : {}),
       availableScripts,
       envExamplePresent: docs?.envExample ?? false,
       ciPresent: docs?.ciWorkflows ?? false,

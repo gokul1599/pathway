@@ -516,11 +516,55 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="space-y-2.5">
-            <h3 className="text-sm font-semibold text-slate-900">Evidence-backed commands</h3>
-            {setup?.installCommand && <CommandRow label="Install" command={setup.installCommand} />}
-            {setup?.devCommand && <CommandRow label="Development / Start" command={setup.devCommand} />}
-            {setup?.buildCommand && <CommandRow label="Build" command={setup.buildCommand} />}
-            {setup?.testCommand && <CommandRow label="Test" command={setup.testCommand} />}
+            <h3 className="text-sm font-semibold text-slate-900">Setup commands (with provenance)</h3>
+            {setup?.installCommand && (
+              <div className="space-y-1">
+                <CommandRow label="Install" command={setup.installCommand} />
+                {setup.commands?.find((c) => c.kind === 'install') && (
+                  <p className="text-[11px] text-slate-500">
+                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'install')!.classification}</span>
+                    {' · '}
+                    {setup.commands.find((c) => c.kind === 'install')!.source}
+                  </p>
+                )}
+              </div>
+            )}
+            {setup?.devCommand && (
+              <div className="space-y-1">
+                <CommandRow label="Development / Start" command={setup.devCommand} />
+                {setup.commands?.find((c) => c.kind === 'dev') && (
+                  <p className="text-[11px] text-slate-500">
+                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'dev')!.classification}</span>
+                    {' · '}
+                    {setup.commands.find((c) => c.kind === 'dev')!.source}
+                  </p>
+                )}
+              </div>
+            )}
+            {setup?.buildCommand && (
+              <div className="space-y-1">
+                <CommandRow label="Build" command={setup.buildCommand} />
+                {setup.commands?.find((c) => c.kind === 'build') && (
+                  <p className="text-[11px] text-slate-500">
+                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'build')!.classification}</span>
+                    {' · '}
+                    {setup.commands.find((c) => c.kind === 'build')!.source}
+                  </p>
+                )}
+              </div>
+            )}
+            {setup?.testCommand && (
+              <div className="space-y-1">
+                <CommandRow label="Test" command={setup.testCommand} />
+                {setup.commands?.find((c) => c.kind === 'test') && (
+                  <p className="text-[11px] text-slate-500">
+                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'test')!.classification}</span>
+                    {' · '}
+                    {setup.commands.find((c) => c.kind === 'test')!.source}
+                  </p>
+                )}
+              </div>
+            )}
             {!setup?.installCommand &&
               !setup?.devCommand &&
               !setup?.buildCommand &&

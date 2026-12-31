@@ -80,6 +80,9 @@ export interface WalkResult {
 
 export type FindingSeverity = 'info' | 'warning' | 'error';
 
+export type EvidenceClassification = 'DIRECT' | 'INFERRED' | 'HEURISTIC' | 'UNKNOWN';
+export type EvidenceConfidence = 'high' | 'medium' | 'low';
+
 export interface Finding {
   readonly id: string;
   readonly severity: FindingSeverity;
