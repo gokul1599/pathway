@@ -112,20 +112,30 @@ function buildRoadmap(input: {
   }
 
   if (input.contribution?.contributingGuide === true) {
+    const contribPath = input.contribution.contributingPath ?? input.docs?.contributingPath ?? 'CONTRIBUTING';
     push(
       'Read contribution instructions',
-      'Review the repository contributing guide to learn conventions and PR expectations.',
+      `Review ${contribPath} to learn conventions and PR expectations.`,
       true,
-      'CONTRIBUTING',
+      contribPath,
     );
-  } else if (input.contribution?.docsDirectory === true) {
+  }
+  if (input.contribution?.docsDirectory === true) {
+    const docExtras: string[] = [];
+    if (input.contribution.installationDocPath !== undefined) {
+      docExtras.push(`installation (${input.contribution.installationDocPath})`);
+    }
+    if (input.contribution.quickstartDocPath !== undefined) {
+      docExtras.push(`quickstart (${input.contribution.quickstartDocPath})`);
+    }
+    const extraNote = docExtras.length > 0 ? ` Includes ${docExtras.join(' and ')}.` : '';
     push(
-      'Check project documentation',
-      'No CONTRIBUTING guide was detected. Check the docs/ directory for any developer notes.',
-      false,
+      'Explore project documentation',
+      `Browse docs/ for project documentation and user guides.${extraNote}`,
+      true,
       'docs/',
     );
-  } else {
+  } else if (input.contribution?.contributingGuide !== true) {
     push(
       'Check contribution expectations',
       'No CONTRIBUTING guide was detected. Review the README and repository history before opening a PR.',

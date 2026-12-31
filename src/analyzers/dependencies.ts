@@ -11,6 +11,10 @@ export interface ManifestSummary {
   readonly devDependencyCount: number;
   readonly dependencies: readonly string[];
   readonly devDependencies: readonly string[];
+  readonly optionalDependencyCount?: number;
+  readonly optionalDependencies?: readonly string[];
+  readonly optionalDependencyGroups?: Readonly<Record<string, readonly string[]>>;
+  readonly dependencyGroups?: Readonly<Record<string, readonly string[]>>;
   readonly truncatedNames: boolean;
   readonly parseError?: string;
 }
@@ -129,6 +133,9 @@ function extractPep508PackageName(entry: unknown): string | undefined {
 function parsePyprojectToml(text: string): {
   deps: string[];
   devDeps: string[];
+  optionalDeps: string[];
+  optionalDependencyGroups: Record<string, string[]>;
+  dependencyGroups: Record<string, string[]>;
   isPoetry: boolean;
   isUv: boolean;
   isPep621: boolean;
@@ -144,6 +151,9 @@ function parsePyprojectToml(text: string): {
 
   const deps: string[] = [];
   const devDeps: string[] = [];
+  const optionalDeps: string[] = [];
+  const optionalDependencyGroups: Record<string, string[]> = {};
+  const dependencyGroups: Record<string, string[]> = {};
 
   const project = isRecord(parsed['project']) ? parsed['project'] : undefined;
   const isPep621 = project !== undefined;
@@ -158,18 +168,41 @@ function parsePyprojectToml(text: string): {
       }
     }
 
-    const optionalDeps = project['optional-dependencies'];
-    if (isRecord(optionalDeps)) {
-      for (const groupValues of Object.values(optionalDeps)) {
-        if (Array.isArray(groupValues)) {
-          for (const item of groupValues) {
-            const name = extractPep508PackageName(item);
-            if (name !== undefined) {
-              devDeps.push(name);
-            }
+    // PEP 621 optional extras are NOT automatically development dependencies.
+    const optionalTable = project['optional-dependencies'];
+    if (isRecord(optionalTable)) {
+      for (const [groupName, groupValues] of Object.entries(optionalTable)) {
+        if (!Array.isArray(groupValues)) continue;
+        const names: string[] = [];
+        for (const item of groupValues) {
+          const name = extractPep508PackageName(item);
+          if (name !== undefined) {
+            names.push(name);
+            optionalDeps.push(name);
+          }
+        }
+        optionalDependencyGroups[groupName] = [...new Set(names)].sort((a, b) => a.localeCompare(b));
+      }
+    }
+  }
+
+  // PEP 735 named dependency groups (e.g. dev, docs, tests, typing).
+  const rawDepGroups = parsed['dependency-groups'];
+  if (isRecord(rawDepGroups)) {
+    for (const [groupName, groupValues] of Object.entries(rawDepGroups)) {
+      if (!Array.isArray(groupValues)) continue;
+      const names: string[] = [];
+      for (const item of groupValues) {
+        // Skip `{ include-group = "..." }` objects safely.
+        const name = extractPep508PackageName(item);
+        if (name !== undefined) {
+          names.push(name);
+          if (groupName.toLowerCase() === 'dev') {
+            devDeps.push(name);
           }
         }
       }
+      dependencyGroups[groupName] = [...new Set(names)].sort((a, b) => a.localeCompare(b));
     }
   }
 
@@ -206,7 +239,7 @@ function parsePyprojectToml(text: string): {
     }
   }
 
-  return { deps, devDeps, isPoetry, isUv, isPep621 };
+  return { deps, devDeps, optionalDeps, optionalDependencyGroups, dependencyGroups, isPoetry, isUv, isPep621 };
 }
 
 function addRecordKeys(source: unknown, target: string[]): void {
@@ -458,7 +491,16 @@ export const dependenciesAnalyzer: Analyzer = {
     if (pyprojectPath !== undefined) {
       try {
         const text = await readContextText(context, pyprojectPath);
-        const { deps, devDeps, isPoetry, isUv, isPep621 } = parsePyprojectToml(text);
+        const {
+          deps,
+          devDeps,
+          optionalDeps,
+          optionalDependencyGroups,
+          dependencyGroups,
+          isPoetry,
+          isUv,
+          isPep621,
+        } = parsePyprojectToml(text);
         if (isPep621) {
           metadataStandards.add('PEP 621');
         }
@@ -476,6 +518,9 @@ export const dependenciesAnalyzer: Analyzer = {
         }
         const cappedDeps = capNames(deps);
         const cappedDev = capNames(devDeps);
+        const cappedOptional = capNames(optionalDeps);
+        const hasOptionalGroups = Object.keys(optionalDependencyGroups).length > 0;
+        const hasDepGroups = Object.keys(dependencyGroups).length > 0;
         parsedManifests.push({
           path: pyprojectPath,
           ecosystem: 'python',
@@ -484,7 +529,15 @@ export const dependenciesAnalyzer: Analyzer = {
           devDependencyCount: new Set(devDeps).size,
           dependencies: cappedDeps.list,
           devDependencies: cappedDev.list,
-          truncatedNames: cappedDeps.truncated || cappedDev.truncated,
+          ...(hasOptionalGroups
+            ? {
+                optionalDependencyCount: new Set(optionalDeps).size,
+                optionalDependencies: cappedOptional.list,
+                optionalDependencyGroups,
+              }
+            : {}),
+          ...(hasDepGroups ? { dependencyGroups } : {}),
+          truncatedNames: cappedDeps.truncated || cappedDev.truncated || cappedOptional.truncated,
         });
       } catch (error) {
         recordManifestParseError(parsedManifests, findings, {

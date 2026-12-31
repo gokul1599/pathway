@@ -37,7 +37,8 @@ describe('P19 — TOML 1.0 Parser Reliability (smol-toml)', () => {
     expect(deps.parsedManifests).toHaveLength(1);
     expect(deps.parsedManifests[0]?.parseError).toBeUndefined();
     expect(deps.parsedManifests[0]?.dependencyCount).toBe(6);
-    expect(deps.parsedManifests[0]?.devDependencyCount).toBe(2);
+    expect(deps.parsedManifests[0]?.devDependencyCount).toBe(0);
+    expect(deps.parsedManifests[0]?.optionalDependencyCount).toBe(2);
     expect(deps.parsedManifests[0]?.dependencies).toEqual([
       'blinker',
       'click',
@@ -46,7 +47,11 @@ describe('P19 — TOML 1.0 Parser Reliability (smol-toml)', () => {
       'markupsafe',
       'werkzeug',
     ]);
-    expect(deps.parsedManifests[0]?.devDependencies).toEqual(['asgiref', 'python-dotenv']);
+    expect(deps.parsedManifests[0]?.optionalDependencies).toEqual(['asgiref', 'python-dotenv']);
+    expect(deps.parsedManifests[0]?.optionalDependencyGroups).toEqual({
+      async: ['asgiref'],
+      dotenv: ['python-dotenv'],
+    });
     expect(report.findings.some((f) => f.id === 'deps-pyproject-toml-parse-error')).toBe(false);
   });
 

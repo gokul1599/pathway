@@ -8,6 +8,12 @@ export interface DashboardFrameworkIndicator {
   readonly name: string;
   readonly source: string;
   readonly evidence: string;
+  readonly evidenceType?: 'dependency' | 'pep621-classifier';
+}
+
+export interface DashboardBuildSystemLocation {
+  readonly name: string;
+  readonly path: string;
 }
 
 export interface DashboardStructureSummary {
@@ -22,8 +28,12 @@ export interface DashboardStructureSummary {
 export interface DashboardLanguagesSummary {
   readonly languages: readonly DashboardLanguageStat[];
   readonly totalRecognizedFiles: number;
+  readonly primaryLanguage?: string;
+  readonly primaryLanguageBasis?: 'source-directories' | 'all-files-fallback';
+  readonly primaryLanguageNote?: string;
   readonly frameworks: readonly DashboardFrameworkIndicator[];
   readonly buildSystemIndicators: readonly string[];
+  readonly buildSystemLocations?: readonly DashboardBuildSystemLocation[];
   readonly disclaimer: string;
 }
 
@@ -35,6 +45,10 @@ export interface DashboardManifestSummary {
   readonly devDependencyCount: number;
   readonly dependencies: readonly string[];
   readonly devDependencies: readonly string[];
+  readonly optionalDependencyCount?: number;
+  readonly optionalDependencies?: readonly string[];
+  readonly optionalDependencyGroups?: Readonly<Record<string, readonly string[]>>;
+  readonly dependencyGroups?: Readonly<Record<string, readonly string[]>>;
   readonly truncatedNames: boolean;
   readonly parseError?: string;
 }
@@ -51,6 +65,7 @@ export interface DashboardDocsSummary {
   readonly readme: boolean;
   readonly license: boolean;
   readonly contributing: boolean;
+  readonly contributingPath?: string;
   readonly codeOfConduct: boolean;
   readonly security: boolean;
   readonly ciWorkflows: boolean;
@@ -109,6 +124,7 @@ export interface DashboardSetupSummary {
 
 export interface DashboardContributionSummary {
   readonly contributingGuide: boolean;
+  readonly contributingPath?: string;
   readonly codeOfConduct: boolean;
   readonly license: boolean;
   readonly issueTemplates: boolean;
@@ -116,6 +132,9 @@ export interface DashboardContributionSummary {
   readonly ciWorkflows: boolean;
   readonly testDirectory: boolean;
   readonly docsDirectory: boolean;
+  readonly documentationPaths?: readonly string[];
+  readonly installationDocPath?: string;
+  readonly quickstartDocPath?: string;
   readonly availableResources: readonly string[];
   readonly missingOptional: readonly string[];
 }
