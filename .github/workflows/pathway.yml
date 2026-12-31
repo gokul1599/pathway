@@ -18,7 +18,7 @@ jobs:
 
       - name: Run Pathway Repository Intelligence
         id: pathway
-        uses: gokul1599/pathway-action@v0.1.1
+        uses: gokul1599/pathway-action@v0.1.2
         with:
           scan-path: '.'
           fail-on: 'never'
