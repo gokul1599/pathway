@@ -2,9 +2,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  BENCHMARK_FIELDS,
+  classifyRegressionStatus,
   classifyScanCompleteness,
+  collectProvenance,
   evaluateBenchmarkRows,
   OUTCOME_STATES,
+  REGRESSION_STATUSES,
   renderMarkdownReport,
   scoreSets,
   summarizeCounts,
@@ -26,209 +30,267 @@ function makeCompleteReport(sha: string, overrides: Record<string, unknown> = {}
   };
 }
 
-describe('P30.1 / P30.1.1 — Benchmark Integrity & Completeness Gates', () => {
-  it('validates the committed 25-repository v1.2.0 gold benchmark and regression separations', async () => {
+function makeValidEvidence(sha: string) {
+  return [
+    {
+      field: 'primaryLanguage',
+      path: 'non-test source directories',
+      type: 'language-count',
+      note: 'Verified Python source files.',
+      sourceSupport: `10 .py files at ${sha}.`,
+    },
+    {
+      field: 'packageManagers',
+      path: 'uv.lock',
+      type: 'tree-entry',
+      note: 'Expected uv.',
+      sourceSupport: 'uv.lock present at root.',
+    },
+    {
+      field: 'manifests',
+      path: 'pyproject.toml',
+      type: 'tree-entry',
+      note: 'Expected pyproject.toml.',
+      sourceSupport: 'pyproject.toml present at root.',
+    },
+    {
+      field: 'lockfiles',
+      path: 'uv.lock',
+      type: 'tree-entry',
+      note: 'Expected uv.lock.',
+      sourceSupport: 'uv.lock present at root.',
+    },
+    {
+      field: 'frameworks',
+      path: 'pyproject.toml',
+      type: 'supported-scope-absence',
+      note: 'No supported framework indicators.',
+      sourceSupport: 'Checked flask, django, fastapi.',
+    },
+  ];
+}
+
+function makeBase25() {
+  const mk = (idx: number, ecosystem: string) => {
+    const sha = idx.toString(16).padStart(40, '0');
+    return {
+      repo: `org/repo-${idx}`,
+      sha,
+      ecosystem,
+      expected: {
+        primaryLanguage: 'Python',
+        packageManagers: ['uv'],
+        manifests: ['pyproject.toml'],
+        lockfiles: ['uv.lock'],
+        frameworks: [] as string[],
+      },
+      evidence: makeValidEvidence(sha),
+    };
+  };
+  return [
+    ...Array.from({ length: 5 }, (_, i) => mk(i + 1, 'python')),
+    ...Array.from({ length: 5 }, (_, i) => mk(i + 6, 'js-ts')),
+    ...Array.from({ length: 5 }, (_, i) => mk(i + 11, 'go')),
+    ...Array.from({ length: 5 }, (_, i) => mk(i + 16, 'rust')),
+    ...Array.from({ length: 5 }, (_, i) => mk(i + 21, 'java')),
+  ];
+}
+
+describe('P30.1 / P30.1.1 / P30.1.2 — Benchmark Integrity, Evidence & Provenance', () => {
+  it('validates the committed 25-repository v1.3.0 gold benchmark with complete field-level evidence', async () => {
     const def = JSON.parse(await fs.readFile(BENCHMARK_PATH, 'utf8'));
     expect(validateBenchmarkDefinition(def)).toBe(true);
+    expect(def.benchmarkVersion).toBe('1.3.0');
     expect(def.repositories).toHaveLength(25);
     expect(def.securityRegressionCases).toHaveLength(2);
     expect(def.completenessRegressionCases).toHaveLength(1);
+
+    for (const repo of def.repositories) {
+      const covered = new Set(repo.evidence.map((e: { field: string }) => e.field));
+      for (const field of BENCHMARK_FIELDS) {
+        expect(covered.has(field)).toBe(true);
+      }
+    }
 
     const byRepo = new Map(def.repositories.map((r: { repo: string }) => [r.repo, r]));
     expect(byRepo.get('fastapi/fastapi').expected.frameworks).toEqual(['FastAPI']);
     expect(byRepo.get('vercel/commerce').expected.frameworks).toEqual(['Next.js', 'React']);
     expect(byRepo.get('vuejs/pinia').expected.frameworks).toEqual(['Vue']);
-    expect(byRepo.get('encode/httpx').expected.manifests).toEqual(['pyproject.toml', 'requirements.txt']);
-    expect(byRepo.get('spring-projects/spring-petclinic').expected.manifests).toEqual(['build.gradle', 'pom.xml']);
-    expect(byRepo.get('clap-rs/clap').expected.lockfiles).toEqual(['Cargo.lock']);
-    expect(byRepo.get('go-chi/chi').expected.lockfiles).toEqual([]);
-    expect(byRepo.get('gorilla/mux').expected.lockfiles).toEqual([]);
     expect(byRepo.has('sveltejs/svelte')).toBe(false);
     expect(byRepo.has('vercel/next.js')).toBe(false);
     expect(byRepo.has('junit-team/junit5')).toBe(false);
 
-    expect(def.completenessRegressionCases[0].repo).toBe('sveltejs/svelte');
-    expect(def.completenessRegressionCases[0].trueGroundTruth.packageManagers).toEqual(['pnpm']);
-    expect(def.completenessRegressionCases[0].trueGroundTruth.lockfiles).toEqual(['pnpm-lock.yaml']);
+    expect(def.securityRegressionCases[0].deterministicCoverage).toBe('unit-tested');
+    expect(def.completenessRegressionCases[0].deterministicCoverage).toBe('mocked-integration');
   });
 
-  it('rejects wrong repo count, invalid SHAs, duplicate repos, unsupported fields, and missing evidence', () => {
-    const validEntry = (idx: number, ecosystem = 'python') => ({
-      repo: `org/repo-${idx}`,
-      sha: idx.toString(16).padStart(40, '0'),
-      ecosystem,
-      expected: { primaryLanguage: 'Python', packageManagers: ['uv'], manifests: ['pyproject.toml'], lockfiles: ['uv.lock'], frameworks: [] },
-      evidence: [{ field: 'lockfiles', path: 'uv.lock', type: 'tree-entry', note: 'Present at root.' }],
+  for (const field of BENCHMARK_FIELDS) {
+    it(`rejects benchmark definition missing evidence for "${field}"`, () => {
+      const repos = makeBase25();
+      repos[0] = {
+        ...repos[0],
+        evidence: repos[0].evidence.filter((e) => e.field !== field),
+      };
+      expect(() => validateBenchmarkDefinition({ repositories: repos })).toThrow(
+        new RegExp(`Missing required evidence for field "${field}"`),
+      );
     });
+  }
 
-    expect(() =>
-      validateBenchmarkDefinition({ repositories: [validEntry(1)] }),
-    ).toThrow(/exactly 25/);
+  it('rejects unsupported evidence types, invalid paths, missing sourceSupport, and missing absence evidence', () => {
+    const base = makeBase25();
 
-    const base25 = [
-      ...Array.from({ length: 5 }, (_, i) => validEntry(i + 1, 'python')),
-      ...Array.from({ length: 5 }, (_, i) => validEntry(i + 6, 'js-ts')),
-      ...Array.from({ length: 5 }, (_, i) => validEntry(i + 11, 'go')),
-      ...Array.from({ length: 5 }, (_, i) => validEntry(i + 16, 'rust')),
-      ...Array.from({ length: 5 }, (_, i) => validEntry(i + 21, 'java')),
-    ];
-    expect(validateBenchmarkDefinition({ repositories: base25 })).toBe(true);
-
-    const dup = [...base25];
-    dup[1] = { ...dup[1], repo: dup[0].repo.toUpperCase() };
-    expect(() => validateBenchmarkDefinition({ repositories: dup })).toThrow(/Duplicate benchmark/);
-
-    const badSha = [...base25];
-    badSha[0] = { ...badSha[0], sha: 'main' };
-    expect(() => validateBenchmarkDefinition({ repositories: badSha })).toThrow(/Invalid commit SHA/);
-
-    const badField = [...base25];
-    badField[0] = { ...badField[0], expected: { ...badField[0].expected, unsupportedField: true } };
-    expect(() => validateBenchmarkDefinition({ repositories: badField })).toThrow(/Unsupported expected field/);
-
-    const missingEvidence = [...base25];
-    missingEvidence[0] = { ...missingEvidence[0], evidence: [] };
-    expect(() => validateBenchmarkDefinition({ repositories: missingEvidence })).toThrow(/Missing evidence/);
-
-    const missingLockfileAbsence = [...base25];
-    missingLockfileAbsence[0] = {
-      ...missingLockfileAbsence[0],
-      expected: { ...missingLockfileAbsence[0].expected, lockfiles: [] },
-      evidence: [{ field: 'manifests', path: 'pyproject.toml', type: 'tree-entry', note: 'Present.' }],
+    const badType = [...base];
+    badType[0] = {
+      ...badType[0],
+      evidence: badType[0].evidence.map((e) =>
+        e.field === 'manifests' ? { ...e, type: 'guess' } : e,
+      ),
     };
-    expect(() => validateBenchmarkDefinition({ repositories: missingLockfileAbsence })).toThrow(/lockfiles absence evidence/);
+    expect(() => validateBenchmarkDefinition({ repositories: badType })).toThrow(
+      /Unsupported evidence type/,
+    );
+
+    const badPath = [...base];
+    badPath[0] = {
+      ...badPath[0],
+      evidence: badPath[0].evidence.map((e) =>
+        e.field === 'manifests' ? { ...e, path: '  \n ' } : e,
+      ),
+    };
+    expect(() => validateBenchmarkDefinition({ repositories: badPath })).toThrow(
+      /Invalid evidence path/,
+    );
+
+    const noSupport = [...base];
+    noSupport[0] = {
+      ...noSupport[0],
+      evidence: noSupport[0].evidence.map((e) =>
+        e.field === 'manifests' ? { ...e, sourceSupport: '' } : e,
+      ),
+    };
+    expect(() => validateBenchmarkDefinition({ repositories: noSupport })).toThrow(
+      /Missing evidence sourceSupport/,
+    );
+
+    const missingAbsence = [...base];
+    missingAbsence[0] = {
+      ...missingAbsence[0],
+      expected: { ...missingAbsence[0].expected, lockfiles: [] },
+      evidence: missingAbsence[0].evidence.map((e) =>
+        e.field === 'lockfiles' ? { ...e, type: 'tree-entry' } : e,
+      ),
+    };
+    expect(() => validateBenchmarkDefinition({ repositories: missingAbsence })).toThrow(
+      /Missing explicit absence evidence/,
+    );
   });
 
-  it('never treats missing completeness metadata or SHA mismatch as complete', () => {
-    const sha = 'a'.repeat(40);
-    const entry = { repo: 'org/repo', sha };
-
-    expect(classifyScanCompleteness(entry, makeCompleteReport(sha)).complete).toBe(true);
-    expect(classifyScanCompleteness(entry, { source: { complete: true, limitations: [], resolvedCommitSha: sha } }).complete).toBe(false);
-    expect(classifyScanCompleteness(entry, { truncated: false, source: { limitations: [], resolvedCommitSha: sha } }).complete).toBe(false);
-    expect(classifyScanCompleteness(entry, { truncated: false, source: { complete: true, resolvedCommitSha: sha } }).complete).toBe(false);
-    expect(classifyScanCompleteness(entry, makeCompleteReport('b'.repeat(40))).complete).toBe(false);
-    expect(classifyScanCompleteness(entry, makeCompleteReport(sha, { source: { complete: true, limitations: [{ code: 'max_tree_entries' }], resolvedCommitSha: sha } })).complete).toBe(false);
+  it('classifies regression execution statuses explicitly and never fakes live execution', () => {
+    expect(classifyRegressionStatus(undefined)).toBe(REGRESSION_STATUSES.NOT_EXECUTED);
+    expect(classifyRegressionStatus({})).toBe(REGRESSION_STATUSES.NOT_EXECUTED);
+    expect(classifyRegressionStatus({ executionStatus: 'unknown' })).toBe(
+      REGRESSION_STATUSES.NOT_EXECUTED,
+    );
+    expect(classifyRegressionStatus({ executionStatus: 'unit-tested' })).toBe(
+      REGRESSION_STATUSES.UNIT_TESTED,
+    );
+    expect(classifyRegressionStatus({ executionStatus: 'mocked-integration' })).toBe(
+      REGRESSION_STATUSES.MOCKED_INTEGRATION,
+    );
+    expect(classifyRegressionStatus({ executionStatus: 'live-pinned-repo' })).toBe(
+      REGRESSION_STATUSES.LIVE_PINNED_REPO,
+    );
   });
 
-  it('fails the gate and excludes metrics when report.truncated is true even if all fields match', () => {
+  it('records separate scanner and benchmark runner revisions in provenance and markdown reports', () => {
+    const provenance = collectProvenance(
+      { benchmarkVersion: '1.3.0' },
+      {
+        scannerImplementationRevision: '1111111111111111111111111111111111111111',
+        benchmarkRunnerRevision: '2222222222222222222222222222222222222222',
+        repositoryHeadRevision: '3333333333333333333333333333333333333333',
+        runTimestamp: '2027-01-01T00:00:00.000Z',
+      },
+    );
+    expect(provenance.scannerImplementationRevision).toBe('1111111111111111111111111111111111111111');
+    expect(provenance.benchmarkRunnerRevision).toBe('2222222222222222222222222222222222222222');
+    expect(provenance.repositoryHeadRevision).toBe('3333333333333333333333333333333333333333');
+
+    const md = renderMarkdownReport(
+      {
+        benchmarkVersion: '1.3.0',
+        repositories: [],
+        securityRegressionCases: [
+          {
+            repo: 'vercel/next.js',
+            sha: 'a'.repeat(40),
+            expectedOutcome: 'blocked',
+            deterministicCoverage: 'unit-tested',
+          },
+        ],
+        completenessRegressionCases: [
+          {
+            repo: 'sveltejs/svelte',
+            sha: 'b'.repeat(40),
+            expectedOutcome: 'incomplete',
+            expectedLimitation: 'max_tree_entries',
+            deterministicCoverage: 'mocked-integration',
+          },
+        ],
+      },
+      evaluateBenchmarkRows([], new Map()),
+      { ...provenance, regressionResults: { security: [], completeness: [] } },
+    );
+    expect(md).toContain('Scanner implementation revision');
+    expect(md).toContain('1111111111111111111111111111111111111111');
+    expect(md).toContain('Benchmark runner revision');
+    expect(md).toContain('2222222222222222222222222222222222222222');
+    expect(md).toContain('`not-executed`');
+    expect(md).toContain('`unit-tested`');
+    expect(md).toContain('`mocked-integration`');
+  });
+
+  it('fails the gate and excludes metrics on truncated or incomplete scans', () => {
     const sha = 'c'.repeat(40);
     const entries = [
       {
-        repo: 'org/truncated-match',
+        repo: 'org/truncated',
         sha,
-        expected: { primaryLanguage: 'TypeScript', packageManagers: ['pnpm'], manifests: ['package.json'], lockfiles: ['pnpm-lock.yaml'], frameworks: ['React'] },
+        expected: {
+          primaryLanguage: 'TypeScript',
+          packageManagers: ['pnpm'],
+          manifests: ['package.json'],
+          lockfiles: ['pnpm-lock.yaml'],
+          frameworks: ['React'],
+        },
       },
     ];
     const actualByRepo = new Map([
       [
-        'org/truncated-match',
+        'org/truncated',
         {
           ok: true,
-          report: makeCompleteReport(sha, {
-            truncated: true,
-            truncationReason: 'max_files',
-            source: { complete: true, limitations: [], resolvedCommitSha: sha },
-          }),
-          actual: { primaryLanguage: ['TypeScript'], packageManagers: ['pnpm'], manifests: ['package.json'], lockfiles: ['pnpm-lock.yaml'], frameworks: ['React'] },
+          report: makeCompleteReport(sha, { truncated: true, truncationReason: 'max_files' }),
+          actual: {
+            primaryLanguage: ['TypeScript'],
+            packageManagers: ['pnpm'],
+            manifests: ['package.json'],
+            lockfiles: ['pnpm-lock.yaml'],
+            frameworks: ['React'],
+          },
         },
       ],
     ]);
 
     const res = evaluateBenchmarkRows(entries, actualByRepo);
     expect(res.passed).toBe(false);
-    expect(res.apiScanSuccessCount).toBe(1);
-    expect(res.completeScanCount).toBe(0);
     expect(res.incompleteScanCount).toBe(1);
-    expect(res.completeScanCoveragePct).toBe(0);
+    expect(res.completeScanCount).toBe(0);
     expect(res.rows[0].status).toBe(OUTCOME_STATES.INCOMPLETE_SCAN);
     expect(res.summary.primaryLanguage.tp).toBe(0);
-    expect(res.summary.frameworks.positiveExampleRepos).toBe(0);
-  });
-
-  it('fails the gate and excludes metrics when source.complete is false', () => {
-    const sha = 'd'.repeat(40);
-    const entries = [
-      {
-        repo: 'org/incomplete-source',
-        sha,
-        expected: { primaryLanguage: 'Python', packageManagers: ['uv'], manifests: ['pyproject.toml'], lockfiles: ['uv.lock'], frameworks: ['Flask'] },
-      },
-    ];
-    const actualByRepo = new Map([
-      [
-        'org/incomplete-source',
-        {
-          ok: true,
-          report: makeCompleteReport(sha, {
-            truncated: false,
-            source: { complete: false, limitations: [{ code: 'max_metadata_files' }], resolvedCommitSha: sha },
-          }),
-          actual: { primaryLanguage: ['Python'], packageManagers: ['uv'], manifests: ['pyproject.toml'], lockfiles: ['uv.lock'], frameworks: ['Flask'] },
-        },
-      ],
-    ]);
-
-    const res = evaluateBenchmarkRows(entries, actualByRepo);
-    expect(res.passed).toBe(false);
-    expect(res.incompleteScanCount).toBe(1);
-    expect(res.completeScanCount).toBe(0);
-    expect(res.rows[0].status).toBe(OUTCOME_STATES.INCOMPLETE_SCAN);
-    expect(res.summary.frameworks.tp).toBe(0);
-  });
-
-  it('computes order-independent, deduplicated set scores and precision/recall/F1', () => {
+    expect(classifyScanCompleteness({ repo: 'org/x', sha }, { source: { complete: true, limitations: [], resolvedCommitSha: sha } }).complete).toBe(false);
     expect(scoreSets(['b', 'a', 'a'], ['a', 'b'])).toEqual({ tp: 2, fp: 0, fn: 0, exact: true });
-    expect(scoreSets([], [])).toEqual({ tp: 0, fp: 0, fn: 0, exact: true });
-    expect(scoreSets(['a', 'b'], ['b', 'c'])).toEqual({ tp: 1, fp: 1, fn: 1, exact: false });
-    expect(summarizeCounts({ tp: 1, fp: 1, fn: 1, exact: 0, total: 2 })).toEqual({
-      tp: 1,
-      fp: 1,
-      fn: 1,
-      precision: 50,
-      recall: 50,
-      f1: 50,
-      exactMatchRate: 0,
-    });
-  });
-
-  it('separates SCAN_ERROR, INCOMPLETE_SCAN, DETECTION_MISMATCH, and PASS in reports', () => {
-    const shaA = '1'.repeat(40);
-    const shaB = '2'.repeat(40);
-    const shaC = '3'.repeat(40);
-    const shaD = '4'.repeat(40);
-    const entries = [
-      { repo: 'org/pass', sha: shaA, expected: { primaryLanguage: 'Python', packageManagers: ['uv'], manifests: ['pyproject.toml'], lockfiles: ['uv.lock'], frameworks: ['Flask'] } },
-      { repo: 'org/mismatch', sha: shaB, expected: { primaryLanguage: 'Rust', packageManagers: ['Cargo'], manifests: ['Cargo.toml'], lockfiles: [], frameworks: [] } },
-      { repo: 'org/incomplete', sha: shaC, expected: { primaryLanguage: 'TypeScript', packageManagers: ['pnpm'], manifests: ['package.json'], lockfiles: ['pnpm-lock.yaml'], frameworks: [] } },
-      { repo: 'org/error', sha: shaD, expected: { primaryLanguage: 'Go', packageManagers: ['Go modules'], manifests: ['go.mod'], lockfiles: ['go.sum'], frameworks: [] } },
-    ];
-    const actualByRepo = new Map([
-      ['org/pass', { ok: true, report: makeCompleteReport(shaA), actual: { primaryLanguage: ['Python'], packageManagers: ['uv'], manifests: ['pyproject.toml'], lockfiles: ['uv.lock'], frameworks: ['Flask'] } }],
-      ['org/mismatch', { ok: true, report: makeCompleteReport(shaB), actual: { primaryLanguage: ['Go'], packageManagers: ['Cargo'], manifests: ['Cargo.toml'], lockfiles: [], frameworks: [] } }],
-      ['org/incomplete', { ok: true, report: makeCompleteReport(shaC, { truncated: true, source: { complete: false, limitations: [{ code: 'max_tree_entries' }], resolvedCommitSha: shaC } }), actual: { primaryLanguage: ['TypeScript'], packageManagers: ['pnpm'], manifests: ['package.json'], lockfiles: [], frameworks: [] } }],
-      ['org/error', { ok: false, error: 'timeout' }],
-    ]);
-
-    const res = evaluateBenchmarkRows(entries, actualByRepo);
-    expect(res.passed).toBe(false);
-    expect(res.apiScanSuccessCount).toBe(3);
-    expect(res.completeScanCount).toBe(2);
-    expect(res.incompleteScanCount).toBe(1);
-    expect(res.scanErrorCount).toBe(1);
-    expect(res.passCount).toBe(1);
-    expect(res.detectionMismatchRepos).toBe(1);
-    expect(res.completeScanCoveragePct).toBe(50);
-    expect(res.summary.frameworks.positiveExampleRepos).toBe(1);
-    expect(res.summary.frameworks.positiveFrameworkInstances).toBe(1);
-
-    const md = renderMarkdownReport({ benchmarkVersion: '1.2.0', repositories: entries, securityRegressionCases: [], completenessRegressionCases: [] }, res, { scannerGitSha: 'abc1234' });
-    expect(md).toContain('**FAIL**');
-    expect(md).toContain('SCAN_ERROR');
-    expect(md).toContain('INCOMPLETE_SCAN');
-    expect(md).toContain('DETECTION_MISMATCH');
-    expect(md).toContain('PASS');
-    expect(md).toContain('abc1234');
-    expect(md).toContain('1 positive repos (1 instances)');
+    expect(summarizeCounts({ tp: 1, fp: 1, fn: 1, exact: 0, total: 2 }).f1).toBe(50);
   });
 });

@@ -11,12 +11,34 @@ export const BENCHMARK_FIELDS = [
   'frameworks',
 ];
 
+export const SUPPORTED_EVIDENCE_TYPES = [
+  'tree-entry',
+  'manifest-declaration',
+  'language-count',
+  'absence-verified',
+  'supported-scope-absence',
+];
+
+export const ABSENCE_EVIDENCE_TYPES = new Set([
+  'absence-verified',
+  'supported-scope-absence',
+]);
+
+export const REGRESSION_STATUSES = {
+  UNIT_TESTED: 'unit-tested',
+  MOCKED_INTEGRATION: 'mocked-integration',
+  LIVE_PINNED_REPO: 'live-pinned-repo',
+  NOT_EXECUTED: 'not-executed',
+};
+
 export const EXPECTED_REPO_COUNT = 25;
 export const REQUIRED_ECOSYSTEMS = ['python', 'js-ts', 'go', 'rust', 'java'];
 export const MIN_REPOS_PER_ECOSYSTEM = 4;
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/i;
 const SUPPORTED_FIELD_SET = new Set(BENCHMARK_FIELDS);
+const SUPPORTED_EVIDENCE_TYPE_SET = new Set(SUPPORTED_EVIDENCE_TYPES);
+const SUPPORTED_REGRESSION_STATUS_SET = new Set(Object.values(REGRESSION_STATUSES));
 
 export const OUTCOME_STATES = {
   SCAN_ERROR: 'SCAN_ERROR',
@@ -26,12 +48,43 @@ export const OUTCOME_STATES = {
   PASS: 'PASS',
 };
 
-function readGitRevision() {
+function readGitOutput(args) {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const out = execFileSync('git', args, { encoding: 'utf8' }).trim();
+    return out.length > 0 ? out : 'unknown';
   } catch {
     return 'unknown';
   }
+}
+
+export function collectProvenance(def, override = {}) {
+  const repositoryHeadRevision = override.repositoryHeadRevision ?? readGitOutput(['rev-parse', 'HEAD']);
+  const scannerImplementationRevision =
+    override.scannerImplementationRevision ??
+    readGitOutput(['log', '-1', '--format=%H', '--', 'src/']);
+  const benchmarkRunnerRevision =
+    override.benchmarkRunnerRevision ??
+    readGitOutput(['log', '-1', '--format=%H', '--', 'scripts/run-accuracy-benchmark.mjs']);
+  return {
+    benchmarkVersion: def?.benchmarkVersion ?? 'unknown',
+    repositoryHeadRevision,
+    scannerImplementationRevision:
+      scannerImplementationRevision === 'unknown' ? repositoryHeadRevision : scannerImplementationRevision,
+    benchmarkRunnerRevision:
+      benchmarkRunnerRevision === 'unknown' ? repositoryHeadRevision : benchmarkRunnerRevision,
+    runTimestamp: override.runTimestamp ?? new Date().toISOString(),
+  };
+}
+
+export function classifyRegressionStatus(regressionResult) {
+  if (!regressionResult || typeof regressionResult !== 'object') {
+    return REGRESSION_STATUSES.NOT_EXECUTED;
+  }
+  const mode = regressionResult.executionStatus;
+  if (typeof mode === 'string' && SUPPORTED_REGRESSION_STATUS_SET.has(mode)) {
+    return mode;
+  }
+  return REGRESSION_STATUSES.NOT_EXECUTED;
 }
 
 export function validateBenchmarkDefinition(def) {
@@ -77,19 +130,46 @@ export function validateBenchmarkDefinition(def) {
     if (!Array.isArray(entry.evidence) || entry.evidence.length === 0) {
       throw new Error(`Missing evidence array for ${entry.repo}`);
     }
+
+    const coveredFields = new Map();
     for (const ev of entry.evidence) {
-      if (!ev || !SUPPORTED_FIELD_SET.has(ev.field) || typeof ev.path !== 'string' || typeof ev.note !== 'string' || ev.note.trim().length === 0) {
-        throw new Error(`Invalid evidence entry for ${entry.repo}`);
+      if (!ev || typeof ev !== 'object' || Array.isArray(ev)) {
+        throw new Error(`Malformed evidence entry for ${entry.repo}`);
       }
+      if (!SUPPORTED_FIELD_SET.has(ev.field)) {
+        throw new Error(`Unsupported evidence field "${String(ev.field)}" for ${entry.repo}`);
+      }
+      if (!SUPPORTED_EVIDENCE_TYPE_SET.has(ev.type)) {
+        throw new Error(`Unsupported evidence type "${String(ev.type)}" for ${entry.repo}`);
+      }
+      if (typeof ev.path !== 'string' || ev.path.trim().length === 0 || /[\r\n\0]/.test(ev.path)) {
+        throw new Error(`Invalid evidence path for ${entry.repo} (${ev.field})`);
+      }
+      if (typeof ev.note !== 'string' || ev.note.trim().length === 0) {
+        throw new Error(`Missing evidence note for ${entry.repo} (${ev.field})`);
+      }
+      if (typeof ev.sourceSupport !== 'string' || ev.sourceSupport.trim().length === 0) {
+        throw new Error(`Missing evidence sourceSupport for ${entry.repo} (${ev.field})`);
+      }
+      const list = coveredFields.get(ev.field) ?? [];
+      list.push(ev);
+      coveredFields.set(ev.field, list);
     }
 
-    const expectedLockfiles = Array.isArray(entry.expected.lockfiles) ? entry.expected.lockfiles : [];
-    if (expectedLockfiles.length === 0) {
-      const hasLockfileAbsenceEvidence = entry.evidence.some((ev) => ev.field === 'lockfiles');
-      if (!hasLockfileAbsenceEvidence) {
-        throw new Error(
-          `Missing explicit lockfiles absence evidence for ${entry.repo} (expected.lockfiles is []).`,
-        );
+    for (const field of BENCHMARK_FIELDS) {
+      const records = coveredFields.get(field) ?? [];
+      if (records.length === 0) {
+        throw new Error(`Missing required evidence for field "${field}" in ${entry.repo}.`);
+      }
+      const expectedValue = entry.expected[field];
+      const isEmptyArray = Array.isArray(expectedValue) && expectedValue.length === 0;
+      if (isEmptyArray) {
+        const hasAbsenceEvidence = records.some((r) => ABSENCE_EVIDENCE_TYPES.has(r.type));
+        if (!hasAbsenceEvidence) {
+          throw new Error(
+            `Missing explicit absence evidence (${[...ABSENCE_EVIDENCE_TYPES].join(' or ')}) for empty field "${field}" in ${entry.repo}.`,
+          );
+        }
       }
     }
   }
@@ -337,11 +417,28 @@ export function evaluateBenchmarkRows(entries, actualByRepo) {
 }
 
 export function renderMarkdownReport(def, result, meta = {}) {
-  const scannerGitSha = meta.scannerGitSha ?? 'unknown';
+  const provenance = {
+    benchmarkVersion: meta.benchmarkVersion ?? def.benchmarkVersion ?? 'unknown',
+    scannerImplementationRevision:
+      meta.scannerImplementationRevision ?? meta.scannerGitSha ?? 'unknown',
+    benchmarkRunnerRevision: meta.benchmarkRunnerRevision ?? 'unknown',
+    repositoryHeadRevision: meta.repositoryHeadRevision ?? 'unknown',
+    runTimestamp: meta.runTimestamp ?? 'not-recorded',
+  };
+
   const lines = [
-    `# P30.1.1 Gold-Standard Benchmark Report (v${def.benchmarkVersion})`,
+    `# P30.1.2 Gold-Standard Benchmark Report (v${provenance.benchmarkVersion})`,
     '',
-    `- **Scanner Git revision:** \`${scannerGitSha}\``,
+    '## Provenance',
+    '',
+    `- **Scanner implementation revision:** \`${provenance.scannerImplementationRevision}\``,
+    `- **Benchmark runner revision:** \`${provenance.benchmarkRunnerRevision}\``,
+    `- **Repository HEAD revision:** \`${provenance.repositoryHeadRevision}\``,
+    `- **Benchmark definition version:** \`${provenance.benchmarkVersion}\``,
+    `- **Run timestamp:** \`${provenance.runTimestamp}\``,
+    '',
+    '## Summary',
+    '',
     `- **Total accuracy repositories:** \`${result.totalRepos}\``,
     `- **API scan success (did not throw):** \`${result.apiScanSuccessCount}/${result.totalRepos}\``,
     `- **Complete scans (included in metrics):** \`${result.completeScanCount}/${result.totalRepos}\` (\`${result.completeScanCoveragePct}%\` complete-scan coverage)`,
@@ -390,19 +487,116 @@ export function renderMarkdownReport(def, result, meta = {}) {
       `| \`${row.repo}\` | \`${row.sha.slice(0, 7)}\` | ${entriesLabel} | ${row.status} | ${detail} |`,
     );
   }
+
+  const securityResults = meta.regressionResults?.security ?? [];
   if (Array.isArray(def.securityRegressionCases) && def.securityRegressionCases.length > 0) {
-    lines.push('', '## Security Regression Cases (Excluded from Accuracy Counts)', '');
+    lines.push(
+      '',
+      '## Security Regression Cases (Excluded from Accuracy Counts)',
+      '',
+      '| Repository | Pinned SHA | Expected | Execution Status | Deterministic Coverage | Observed Outcome |',
+      '| --- | --- | --- | --- | --- | --- |',
+    );
     for (const sc of def.securityRegressionCases) {
-      lines.push(`- \`${sc.repo}\` (\`${sc.sha.slice(0, 7)}\`) — expected \`${sc.expectedOutcome}\` via ${sc.expectedGuard}`);
+      const res = securityResults.find((r) => r.repo === sc.repo);
+      const status = classifyRegressionStatus(res);
+      const detCov = sc.deterministicCoverage ?? REGRESSION_STATUSES.NOT_EXECUTED;
+      const observed = res ? `${res.observedOutcome}${res.detail ? ` (${res.detail})` : ''}` : 'Not executed in this run';
+      lines.push(
+        `| \`${sc.repo}\` | \`${sc.sha.slice(0, 7)}\` | \`${sc.expectedOutcome}\` | \`${status}\` | \`${detCov}\` | ${observed} |`,
+      );
     }
   }
+
+  const completenessResults = meta.regressionResults?.completeness ?? [];
   if (Array.isArray(def.completenessRegressionCases) && def.completenessRegressionCases.length > 0) {
-    lines.push('', '## Completeness Regression Cases (Excluded from Accuracy Counts)', '');
+    lines.push(
+      '',
+      '## Completeness Regression Cases (Excluded from Accuracy Counts)',
+      '',
+      '| Repository | Pinned SHA | Expected | Execution Status | Deterministic Coverage | Observed Outcome |',
+      '| --- | --- | --- | --- | --- | --- |',
+    );
     for (const cc of def.completenessRegressionCases) {
-      lines.push(`- \`${cc.repo}\` (\`${cc.sha.slice(0, 7)}\`) — expected \`${cc.expectedOutcome}\` (\`${cc.expectedLimitation}\`); true ground truth: ${cc.trueGroundTruth.packageManagers.join(', ')}, ${cc.trueGroundTruth.manifests.join(', ')}, ${cc.trueGroundTruth.lockfiles.join(', ')}`);
+      const res = completenessResults.find((r) => r.repo === cc.repo);
+      const status = classifyRegressionStatus(res);
+      const detCov = cc.deterministicCoverage ?? REGRESSION_STATUSES.NOT_EXECUTED;
+      const observed = res ? `${res.observedOutcome}${res.detail ? ` (${res.detail})` : ''}` : 'Not executed in this run';
+      lines.push(
+        `| \`${cc.repo}\` | \`${cc.sha.slice(0, 7)}\` | \`${cc.expectedOutcome}\` (\`${cc.expectedLimitation}\`) | \`${status}\` | \`${detCov}\` | ${observed} |`,
+      );
     }
   }
+
   return `${lines.join('\n')}\n`;
+}
+
+async function runLiveRegressions(def, scanGitHubRepository, token) {
+  const security = [];
+  for (const sc of def.securityRegressionCases ?? []) {
+    try {
+      const report = await scanGitHubRepository(`https://github.com/${sc.repo}`, {
+        ref: sc.sha,
+        ...(token ? { token } : {}),
+      });
+      security.push({
+        repo: sc.repo,
+        sha: sc.sha,
+        executionStatus: REGRESSION_STATUSES.LIVE_PINNED_REPO,
+        expectedOutcome: sc.expectedOutcome,
+        observedOutcome: 'unexpected-success',
+        matched: false,
+        detail: `Scan unexpectedly succeeded with ${report.entries.length} entries.`,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      security.push({
+        repo: sc.repo,
+        sha: sc.sha,
+        executionStatus: REGRESSION_STATUSES.LIVE_PINNED_REPO,
+        expectedOutcome: sc.expectedOutcome,
+        observedOutcome: 'blocked',
+        matched: true,
+        detail: message,
+      });
+    }
+  }
+
+  const completeness = [];
+  for (const cc of def.completenessRegressionCases ?? []) {
+    try {
+      const report = await scanGitHubRepository(`https://github.com/${cc.repo}`, {
+        ref: cc.sha,
+        ...(token ? { token } : {}),
+      });
+      const check = classifyScanCompleteness(cc, report);
+      const limCodes = (report.source?.limitations ?? []).map((l) => l.code);
+      const matched = !check.complete && limCodes.includes(cc.expectedLimitation);
+      completeness.push({
+        repo: cc.repo,
+        sha: cc.sha,
+        executionStatus: REGRESSION_STATUSES.LIVE_PINNED_REPO,
+        expectedOutcome: cc.expectedOutcome,
+        observedOutcome: check.complete ? 'unexpected-complete' : 'incomplete',
+        matched,
+        limitations: limCodes,
+        entriesScanned: report.entries.length,
+        detail: check.complete ? 'Unexpectedly completed' : `limitations: ${limCodes.join(', ')}`,
+      });
+    } catch (err) {
+      completeness.push({
+        repo: cc.repo,
+        sha: cc.sha,
+        executionStatus: REGRESSION_STATUSES.LIVE_PINNED_REPO,
+        expectedOutcome: cc.expectedOutcome,
+        observedOutcome: 'error',
+        matched: false,
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  return { security, completeness };
 }
 
 async function main() {
@@ -411,6 +605,7 @@ async function main() {
     const idx = args.indexOf(flag);
     return idx >= 0 ? args[idx + 1] : undefined;
   };
+  const shouldRunRegressions = args.includes('--run-regressions');
   const benchmarkPath = path.resolve(getArg('--benchmark') ?? 'benchmarks/p30-gold-benchmark.json');
   const jsonOut = getArg('--json-out');
   const mdOut = getArg('--md-out');
@@ -442,13 +637,48 @@ async function main() {
     }
   }
 
-  const scannerGitSha = readGitRevision();
+  const regressionResults = shouldRunRegressions
+    ? await runLiveRegressions(def, scanGitHubRepository, token)
+    : {
+        security: (def.securityRegressionCases ?? []).map((sc) => ({
+          repo: sc.repo,
+          sha: sc.sha,
+          executionStatus: REGRESSION_STATUSES.NOT_EXECUTED,
+          deterministicCoverage: sc.deterministicCoverage ?? REGRESSION_STATUSES.NOT_EXECUTED,
+          expectedOutcome: sc.expectedOutcome,
+          observedOutcome: 'not-executed',
+          matched: null,
+          detail: 'Run with --run-regressions to execute live pinned-repository checks.',
+        })),
+        completeness: (def.completenessRegressionCases ?? []).map((cc) => ({
+          repo: cc.repo,
+          sha: cc.sha,
+          executionStatus: REGRESSION_STATUSES.NOT_EXECUTED,
+          deterministicCoverage: cc.deterministicCoverage ?? REGRESSION_STATUSES.NOT_EXECUTED,
+          expectedOutcome: cc.expectedOutcome,
+          observedOutcome: 'not-executed',
+          matched: null,
+          detail: 'Run with --run-regressions to execute live pinned-repository checks.',
+        })),
+      };
+
+  const provenance = collectProvenance(def);
   const result = evaluateBenchmarkRows(def.repositories, actualByRepo);
+  const regressionsFailed = shouldRunRegressions && [
+    ...regressionResults.security,
+    ...regressionResults.completeness,
+  ].some((r) => r.matched !== true);
+  const passed = result.passed && !regressionsFailed;
+
   const payload = {
+    provenance,
     benchmarkVersion: def.benchmarkVersion,
-    scannerGitSha,
-    generatedAt: new Date().toISOString(),
+    generatedAt: provenance.runTimestamp,
     ...result,
+    passed,
+    regressionsExecutedLive: shouldRunRegressions,
+    regressionsFailed,
+    regressionResults,
     securityRegressionCases: def.securityRegressionCases ?? [],
     completenessRegressionCases: def.completenessRegressionCases ?? [],
   };
@@ -459,13 +689,17 @@ async function main() {
   }
   if (mdOut) {
     await fs.mkdir(path.dirname(path.resolve(mdOut)), { recursive: true });
-    await fs.writeFile(path.resolve(mdOut), renderMarkdownReport(def, result, { scannerGitSha }), 'utf8');
+    await fs.writeFile(
+      path.resolve(mdOut),
+      renderMarkdownReport(def, { ...result, passed }, { ...provenance, regressionResults }),
+      'utf8',
+    );
   }
 
   console.log(
     JSON.stringify(
       {
-        scannerGitSha,
+        provenance,
         totalRepos: result.totalRepos,
         apiScanSuccessCount: result.apiScanSuccessCount,
         completeScanCount: result.completeScanCount,
@@ -475,7 +709,9 @@ async function main() {
         mismatchCount: result.mismatchCount,
         detectionMismatchRepos: result.detectionMismatchRepos,
         passCount: result.passCount,
-        passed: result.passed,
+        regressionsExecutedLive: shouldRunRegressions,
+        regressionsFailed,
+        passed,
         summary: result.summary,
       },
       null,
@@ -483,7 +719,7 @@ async function main() {
     ),
   );
 
-  if (!result.passed) {
+  if (!passed) {
     process.exitCode = 1;
   }
 }
