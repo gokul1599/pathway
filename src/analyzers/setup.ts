@@ -1,3 +1,4 @@
+import { parse as parseToml } from 'smol-toml';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
 import { readContextJson, readContextText } from './io.js';
 import type { DependenciesSummary } from './dependencies.js';
@@ -142,15 +143,40 @@ export const setupAnalyzer: Analyzer = {
       }
     }
 
+    const pyprojectPath = rootFiles.get('pyproject.toml');
+    let pyprojectRequiresPython: string | undefined;
+    if (pyprojectPath !== undefined) {
+      try {
+        const text = await readContextText(context, pyprojectPath);
+        const parsed = parseToml(text) as Record<string, unknown>;
+        const project = parsed['project'];
+        if (typeof project === 'object' && project !== null && !Array.isArray(project)) {
+          const reqPy = (project as Record<string, unknown>)['requires-python'];
+          if (typeof reqPy === 'string') {
+            pyprojectRequiresPython = sanitizeVersionHint(reqPy);
+          }
+        }
+      } catch {
+        pyprojectRequiresPython = undefined;
+      }
+    }
+
     if (
-      rootFiles.has('pyproject.toml') ||
+      pyprojectPath !== undefined ||
       rootFiles.has('requirements.txt') ||
       pythonVersionPath !== undefined
     ) {
+      const hint = pythonVersion ?? pyprojectRequiresPython;
+      const source =
+        pythonVersion !== undefined && pythonVersionPath !== undefined
+          ? pythonVersionPath
+          : pyprojectRequiresPython !== undefined && pyprojectPath !== undefined
+            ? 'pyproject.toml project.requires-python'
+            : (pyprojectPath ?? 'requirements.txt');
       runtimes.push({
         name: 'Python',
-        ...(pythonVersion !== undefined ? { versionHint: pythonVersion } : {}),
-        source: pythonVersionPath ?? (rootFiles.has('pyproject.toml') ? 'pyproject.toml' : 'requirements.txt'),
+        ...(hint !== undefined ? { versionHint: hint } : {}),
+        source,
       });
     }
 
@@ -204,6 +230,11 @@ export const setupAnalyzer: Analyzer = {
         testCommand = runner === 'yarn' ? 'yarn test' : `${runner} test`;
         evidenceNotes.push('Test command supported by package.json scripts.test.');
       }
+    } else if (packageManagers.includes('uv')) {
+      installCommand = 'uv sync';
+      evidenceNotes.push(
+        'Inferred contributor environment sync command from uv lockfile/configuration (not executed; consult contributor guide for exact dev setup).',
+      );
     } else if (packageManagers.includes('Poetry')) {
       installCommand = 'poetry install';
       evidenceNotes.push('Install command derived from Poetry project indicator.');

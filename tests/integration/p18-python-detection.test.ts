@@ -49,7 +49,9 @@ describe('P18 Task A — Python uv and PEP 621 Detection', () => {
     expect(deps.lockfiles).toContain('uv.lock');
     expect(deps.metadataStandards).toContain('PEP 621');
     expect(deps.parsedManifests[0]?.dependencyCount).toBe(2);
-    expect(deps.parsedManifests[0]?.devDependencyCount).toBe(2);
+    expect(deps.parsedManifests[0]?.devDependencyCount).toBe(0);
+    expect(deps.parsedManifests[0]?.optionalDependencyCount).toBe(2);
+    expect(deps.parsedManifests[0]?.optionalDependencyGroups?.['dev']).toEqual(['pytest', 'ruff']);
   });
 
   it('detects uv from explicit [tool.uv] config without a lockfile', async () => {

@@ -473,7 +473,13 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
             </h3>
             <p className="mt-1 text-sm text-slate-800">
               {languages && languages.frameworks.length > 0
-                ? languages.frameworks.map((f) => f.name).join(', ')
+                ? languages.frameworks
+                    .map((f) =>
+                      f.evidenceType === 'pep621-classifier'
+                        ? `${f.name} (PEP 621 classifier)`
+                        : f.name,
+                    )
+                    .join(', ')
                 : 'No framework evidence detected'}
             </p>
           </div>
@@ -482,9 +488,11 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
               Build-system indicators
             </h3>
             <p className="mt-1 text-sm text-slate-800">
-              {languages && languages.buildSystemIndicators.length > 0
-                ? languages.buildSystemIndicators.join(', ')
-                : 'None detected'}
+              {languages && languages.buildSystemLocations && languages.buildSystemLocations.length > 0
+                ? languages.buildSystemLocations.map((loc) => `${loc.name} (${loc.path})`).join(', ')
+                : languages && languages.buildSystemIndicators.length > 0
+                  ? languages.buildSystemIndicators.join(', ')
+                  : 'None detected'}
             </p>
           </div>
           <div>
@@ -548,11 +556,26 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
                 <dt className="text-xs text-slate-500">Dependency counts</dt>
                 <dd className="mt-1 space-y-1 text-xs text-slate-800">
                   {dependencies.parsedManifests.map((m) => (
-                    <div key={m.path} className="font-mono">
-                      {m.path}:{' '}
-                      {m.parseError
-                        ? `parse error (${m.parseError})`
-                        : `${m.dependencyCount} runtime${m.devDependencyCount > 0 ? `, ${m.devDependencyCount} dev` : ''}`}
+                    <div key={m.path} className="space-y-0.5 font-mono">
+                      <div>
+                        {m.path}:{' '}
+                        {m.parseError
+                          ? `parse error (${m.parseError})`
+                          : [
+                              `${m.dependencyCount} runtime`,
+                              m.optionalDependencyCount !== undefined && m.optionalDependencyCount > 0
+                                ? `${m.optionalDependencyCount} optional`
+                                : null,
+                              m.devDependencyCount > 0 ? `${m.devDependencyCount} dev` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(', ')}
+                      </div>
+                      {m.dependencyGroups && Object.keys(m.dependencyGroups).length > 0 && (
+                        <div className="text-[11px] text-slate-600">
+                          groups: {Object.entries(m.dependencyGroups).map(([g, list]) => `${g} (${list.length})`).join(', ')}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </dd>

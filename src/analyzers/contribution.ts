@@ -3,6 +3,7 @@ import type { DocsSummary } from './docs.js';
 
 export interface ContributionSummary {
   readonly contributingGuide: boolean;
+  readonly contributingPath?: string;
   readonly codeOfConduct: boolean;
   readonly license: boolean;
   readonly issueTemplates: boolean;
@@ -10,12 +11,23 @@ export interface ContributionSummary {
   readonly ciWorkflows: boolean;
   readonly testDirectory: boolean;
   readonly docsDirectory: boolean;
+  readonly documentationPaths?: readonly string[];
+  readonly installationDocPath?: string;
+  readonly quickstartDocPath?: string;
   readonly availableResources: readonly string[];
   readonly missingOptional: readonly string[];
 }
 
 const TEST_DIR_NAMES = new Set(['test', 'tests', '__tests__', 'spec', 'specs']);
 const DOCS_DIR_NAMES = new Set(['docs', 'doc']);
+const SAFE_DOC_INDEX_PATHS = new Set([
+  'docs/index.rst',
+  'docs/index.md',
+  'docs/installation.rst',
+  'docs/installation.md',
+  'docs/quickstart.rst',
+  'docs/quickstart.md',
+]);
 
 export const contributionAnalyzer: Analyzer = {
   id: 'contribution',
@@ -28,6 +40,9 @@ export const contributionAnalyzer: Analyzer = {
     let pullRequestTemplate = false;
     let testDirectory = false;
     let docsDirectory = false;
+    const documentationPaths: string[] = [];
+    let installationDocPath: string | undefined;
+    let quickstartDocPath: string | undefined;
 
     for (const entry of context.entries) {
       const lowerRel = entry.relativePath.toLowerCase();
@@ -43,6 +58,15 @@ export const contributionAnalyzer: Analyzer = {
         continue;
       }
 
+      if (SAFE_DOC_INDEX_PATHS.has(lowerRel)) {
+        documentationPaths.push(entry.relativePath);
+        if (lowerName.startsWith('installation.') && installationDocPath === undefined) {
+          installationDocPath = entry.relativePath;
+        }
+        if (lowerName.startsWith('quickstart.') && quickstartDocPath === undefined) {
+          quickstartDocPath = entry.relativePath;
+        }
+      }
       if (
         lowerRel.startsWith('.github/issue_template/') ||
         lowerRel === '.github/issue_template.md' ||
@@ -60,6 +84,7 @@ export const contributionAnalyzer: Analyzer = {
     }
 
     const contributingGuide = docs?.contributing ?? false;
+    const contributingPath = docs?.contributingPath;
     const codeOfConduct = docs?.codeOfConduct ?? false;
     const license = docs?.license ?? false;
     const ciWorkflows = docs?.ciWorkflows ?? false;
@@ -137,6 +162,7 @@ export const contributionAnalyzer: Analyzer = {
 
     const summary: ContributionSummary = {
       contributingGuide,
+      ...(contributingPath !== undefined ? { contributingPath } : {}),
       codeOfConduct,
       license,
       issueTemplates,
@@ -144,6 +170,11 @@ export const contributionAnalyzer: Analyzer = {
       ciWorkflows,
       testDirectory,
       docsDirectory,
+      ...(documentationPaths.length > 0
+        ? { documentationPaths: documentationPaths.sort((a, b) => a.localeCompare(b)) }
+        : {}),
+      ...(installationDocPath !== undefined ? { installationDocPath } : {}),
+      ...(quickstartDocPath !== undefined ? { quickstartDocPath } : {}),
       availableResources,
       missingOptional,
     };

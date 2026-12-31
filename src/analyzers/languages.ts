@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { parse as parseToml } from 'smol-toml';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
 import { readContextJson, readContextText } from './io.js';
 
@@ -12,6 +13,12 @@ export interface FrameworkIndicator {
   readonly name: string;
   readonly source: string;
   readonly evidence: string;
+  readonly evidenceType?: 'dependency' | 'pep621-classifier';
+}
+
+export interface BuildSystemLocation {
+  readonly name: string;
+  readonly path: string;
 }
 
 export interface LanguagesSummary {
@@ -22,6 +29,7 @@ export interface LanguagesSummary {
   readonly primaryLanguageNote?: string;
   readonly frameworks: readonly FrameworkIndicator[];
   readonly buildSystemIndicators: readonly string[];
+  readonly buildSystemLocations?: readonly BuildSystemLocation[];
   readonly disclaimer: string;
 }
 
@@ -166,60 +174,75 @@ function extractPythonDepNamesFromText(text: string): Set<string> {
   return names;
 }
 
-function extractPythonDepNamesFromPyproject(text: string): Set<string> {
-  const names = new Set<string>();
-  const lines = text.split(/\r?\n/);
-  let currentSection = '';
-  let inProjectDependenciesArray = false;
+const PYTHON_FRAMEWORK_CLASSIFIERS: readonly { readonly classifier: string; readonly name: string }[] = [
+  { classifier: 'Framework :: Flask', name: 'Flask' },
+  { classifier: 'Framework :: Django', name: 'Django' },
+  { classifier: 'Framework :: FastAPI', name: 'FastAPI' },
+];
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (line.length === 0 || line.startsWith('#')) {
-      continue;
-    }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
-    const sectionMatch = /^\[([^\]]+)\]$/.exec(line);
-    if (sectionMatch?.[1] !== undefined) {
-      currentSection = sectionMatch[1].trim().toLowerCase();
-      inProjectDependenciesArray = false;
-      continue;
-    }
+function extractPep508Name(entry: unknown): string | undefined {
+  if (typeof entry !== 'string') return undefined;
+  const trimmed = entry.trim();
+  if (trimmed.length === 0 || trimmed.includes('://') || trimmed.includes('@')) return undefined;
+  const match = /^([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(trimmed);
+  return match?.[1]?.toLowerCase();
+}
 
-    if (currentSection === 'project') {
-      if (/^dependencies\s*=\s*\[/.test(line)) {
-        inProjectDependenciesArray = !line.includes(']');
-        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-          if (match[1] !== undefined) {
-            names.add(match[1].toLowerCase());
-          }
-        }
-        continue;
+function extractPythonInfoFromPyproject(text: string): {
+  deps: Set<string>;
+  classifiers: string[];
+} {
+  const deps = new Set<string>();
+  const classifiers: string[] = [];
+  let parsed: Record<string, unknown>;
+  try {
+    const raw = parseToml(text);
+    parsed = isRecord(raw) ? raw : {};
+  } catch {
+    return { deps, classifiers };
+  }
+
+  const project = isRecord(parsed['project']) ? parsed['project'] : undefined;
+  if (project !== undefined) {
+    if (Array.isArray(project['dependencies'])) {
+      for (const item of project['dependencies']) {
+        const name = extractPep508Name(item);
+        if (name !== undefined) deps.add(name);
       }
-      if (inProjectDependenciesArray) {
-        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-          if (match[1] !== undefined) {
-            names.add(match[1].toLowerCase());
-          }
-        }
-        if (line.includes(']')) {
-          inProjectDependenciesArray = false;
-        }
-      }
-      continue;
     }
-
-    if (
-      currentSection === 'tool.poetry.dependencies' ||
-      /^tool\.poetry\.group\.[^.]+\.dependencies$/.test(currentSection)
-    ) {
-      const keyMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/.exec(line);
-      if (keyMatch?.[1] !== undefined && keyMatch[1].toLowerCase() !== 'python') {
-        names.add(keyMatch[1].toLowerCase());
+    if (Array.isArray(project['classifiers'])) {
+      for (const item of project['classifiers']) {
+        if (typeof item === 'string' && item.trim().length > 0) {
+          classifiers.push(item.trim());
+        }
       }
     }
   }
 
-  return names;
+  const tool = isRecord(parsed['tool']) ? parsed['tool'] : undefined;
+  const poetry = tool !== undefined && isRecord(tool['poetry']) ? tool['poetry'] : undefined;
+  if (poetry !== undefined) {
+    if (isRecord(poetry['dependencies'])) {
+      for (const key of Object.keys(poetry['dependencies'])) {
+        if (key.toLowerCase() !== 'python') deps.add(key.toLowerCase());
+      }
+    }
+    if (isRecord(poetry['group'])) {
+      for (const group of Object.values(poetry['group'])) {
+        if (isRecord(group) && isRecord(group['dependencies'])) {
+          for (const key of Object.keys(group['dependencies'])) {
+            deps.add(key.toLowerCase());
+          }
+        }
+      }
+    }
+  }
+
+  return { deps, classifiers };
 }
 
 export const languagesAnalyzer: Analyzer = {
@@ -230,6 +253,7 @@ export const languagesAnalyzer: Analyzer = {
     const counts = new Map<string, number>();
     const sourceCounts = new Map<string, number>();
     const buildSystemIndicators = new Set<string>();
+    const buildSystemLocations: BuildSystemLocation[] = [];
     let totalRecognizedFiles = 0;
     let totalSourceFiles = 0;
 
@@ -239,6 +263,7 @@ export const languagesAnalyzer: Analyzer = {
       }
       if (BUILD_FILE_NAMES.has(entry.name.toLowerCase())) {
         buildSystemIndicators.add('Makefile');
+        buildSystemLocations.push({ name: 'Makefile', path: entry.relativePath });
         continue;
       }
       const language = detectLanguageForFile(entry.name);
@@ -315,6 +340,7 @@ export const languagesAnalyzer: Analyzer = {
               name: candidate.name,
               source: rootPackageJson,
               evidence: `Listed in ${rootPackageJson} dependencies (${candidate.dep})`,
+              evidenceType: 'dependency',
             });
           }
         }
@@ -327,13 +353,24 @@ export const languagesAnalyzer: Analyzer = {
     if (rootPyproject !== undefined) {
       try {
         const text = await readContextText(context, rootPyproject);
-        const deps = extractPythonDepNamesFromPyproject(text);
+        const { deps, classifiers } = extractPythonInfoFromPyproject(text);
+        for (const candidate of PYTHON_FRAMEWORK_CLASSIFIERS) {
+          if (classifiers.some((c) => c === candidate.classifier || c.startsWith(`${candidate.classifier} ::`))) {
+            addFramework({
+              name: candidate.name,
+              source: rootPyproject,
+              evidence: `PEP 621 classifier: ${candidate.classifier}`,
+              evidenceType: 'pep621-classifier',
+            });
+          }
+        }
         for (const candidate of PYTHON_FRAMEWORK_DEPS) {
           if (deps.has(candidate.dep)) {
             addFramework({
               name: candidate.name,
               source: rootPyproject,
               evidence: `Listed in ${rootPyproject} dependencies (${candidate.dep})`,
+              evidenceType: 'dependency',
             });
           }
         }
@@ -353,6 +390,7 @@ export const languagesAnalyzer: Analyzer = {
               name: candidate.name,
               source: rootRequirements,
               evidence: `Listed in ${rootRequirements} (${candidate.dep})`,
+              evidenceType: 'dependency',
             });
           }
         }
@@ -369,6 +407,13 @@ export const languagesAnalyzer: Analyzer = {
       ...(primaryLanguageNote !== undefined ? { primaryLanguageNote } : {}),
       frameworks,
       buildSystemIndicators: [...buildSystemIndicators].sort((a, b) => a.localeCompare(b)),
+      ...(buildSystemLocations.length > 0
+        ? {
+            buildSystemLocations: [...buildSystemLocations].sort((a, b) =>
+              a.path.localeCompare(b.path),
+            ),
+          }
+        : {}),
       disclaimer:
         'Framework detections are static indicators from allowlisted metadata files, not guaranteed proof of runtime usage.',
     };

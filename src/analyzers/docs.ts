@@ -5,6 +5,7 @@ export interface DocsSummary {
   readonly readme: boolean;
   readonly license: boolean;
   readonly contributing: boolean;
+  readonly contributingPath?: string;
   readonly codeOfConduct: boolean;
   readonly security: boolean;
   readonly ciWorkflows: boolean;
@@ -16,7 +17,17 @@ export interface DocsSummary {
 
 const README_NAMES = new Set(['readme', 'readme.md', 'readme.rst', 'readme.txt', 'readme.adoc']);
 const LICENSE_NAMES = new Set(['license', 'license.md', 'license.txt', 'copying', 'copying.md']);
-const CONTRIBUTING_PATHS = new Set(['contributing', 'contributing.md', '.github/contributing.md']);
+const CONTRIBUTING_PATHS = new Set([
+  'contributing',
+  'contributing.md',
+  'contributing.rst',
+  '.github/contributing.md',
+  '.github/contributing.rst',
+  'docs/contributing.md',
+  'docs/contributing.rst',
+  'doc/contributing.md',
+  'doc/contributing.rst',
+]);
 const CODE_OF_CONDUCT_PATHS = new Set([
   'code_of_conduct',
   'code_of_conduct.md',
@@ -33,6 +44,7 @@ export const docsAnalyzer: Analyzer = {
     let readme = false;
     let license = false;
     let contributing = false;
+    let contributingPath: string | undefined;
     let codeOfConduct = false;
     let security = false;
     let ciWorkflows = false;
@@ -58,6 +70,9 @@ export const docsAnalyzer: Analyzer = {
       }
       if (CONTRIBUTING_PATHS.has(lowerRel)) {
         contributing = true;
+        if (contributingPath === undefined || entry.depth === 1) {
+          contributingPath = entry.relativePath;
+        }
       }
       if (CODE_OF_CONDUCT_PATHS.has(lowerRel)) {
         codeOfConduct = true;
@@ -98,6 +113,7 @@ export const docsAnalyzer: Analyzer = {
       readme,
       license,
       contributing,
+      ...(contributingPath !== undefined ? { contributingPath } : {}),
       codeOfConduct,
       security,
       ciWorkflows,
