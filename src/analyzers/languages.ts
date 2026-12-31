@@ -17,9 +17,40 @@ export interface FrameworkIndicator {
 export interface LanguagesSummary {
   readonly languages: readonly LanguageStat[];
   readonly totalRecognizedFiles: number;
+  readonly primaryLanguage?: string;
+  readonly primaryLanguageBasis?: 'source-directories' | 'all-files-fallback';
+  readonly primaryLanguageNote?: string;
   readonly frameworks: readonly FrameworkIndicator[];
   readonly buildSystemIndicators: readonly string[];
   readonly disclaimer: string;
+}
+
+const NON_SOURCE_DIR_SEGMENTS = new Set([
+  'tests',
+  'test',
+  '__tests__',
+  '__fixtures__',
+  'fixtures',
+  'fixture',
+  'playground',
+  'playgrounds',
+  'examples',
+  'example',
+  'docs',
+  'doc',
+  'e2e',
+  'bench',
+  'benchmarks',
+  'generated',
+  'dist',
+  'build',
+  'vendor',
+  'node_modules',
+]);
+
+function isNonSourceRelativePath(relativePath: string): boolean {
+  const segments = relativePath.toLowerCase().split('/').slice(0, -1);
+  return segments.some((seg) => NON_SOURCE_DIR_SEGMENTS.has(seg));
 }
 
 const EXTENSION_LANGUAGE_MAP: Readonly<Record<string, string>> = {
@@ -197,8 +228,10 @@ export const languagesAnalyzer: Analyzer = {
 
   async analyze(context: AnalyzerContext): Promise<AnalyzerResult> {
     const counts = new Map<string, number>();
+    const sourceCounts = new Map<string, number>();
     const buildSystemIndicators = new Set<string>();
     let totalRecognizedFiles = 0;
+    let totalSourceFiles = 0;
 
     for (const entry of context.entries) {
       if (entry.type !== 'file') {
@@ -214,6 +247,10 @@ export const languagesAnalyzer: Analyzer = {
       }
       counts.set(language, (counts.get(language) ?? 0) + 1);
       totalRecognizedFiles += 1;
+      if (!isNonSourceRelativePath(entry.relativePath)) {
+        sourceCounts.set(language, (sourceCounts.get(language) ?? 0) + 1);
+        totalSourceFiles += 1;
+      }
     }
 
     const languages: LanguageStat[] = [...counts.entries()]
@@ -226,6 +263,31 @@ export const languagesAnalyzer: Analyzer = {
             ? Math.round((fileCount / totalRecognizedFiles) * 1000) / 10
             : 0,
       }));
+
+    // Select primaryLanguage using production source files when enough non-fixture evidence exists
+    // (at least 3 source files and >= 10% of recognized files); otherwise fall back safely to all files.
+    const useSourceCounts =
+      totalSourceFiles >= 3 &&
+      totalRecognizedFiles > 0 &&
+      totalSourceFiles / totalRecognizedFiles >= 0.1;
+    const rankedSource = [...sourceCounts.entries()].sort((a, b) =>
+      b[1] !== a[1] ? b[1] - a[1] : a[0].localeCompare(b[0]),
+    );
+    const primaryLanguage = useSourceCounts ? rankedSource[0]?.[0] : languages[0]?.language;
+    const primaryLanguageBasis: 'source-directories' | 'all-files-fallback' | undefined =
+      primaryLanguage !== undefined
+        ? useSourceCounts
+          ? 'source-directories'
+          : 'all-files-fallback'
+        : undefined;
+    const primaryLanguageNote =
+      primaryLanguage !== undefined
+        ? useSourceCounts
+          ? primaryLanguage !== languages[0]?.language
+            ? `Primary language "${primaryLanguage}" derived from ${totalSourceFiles} source file(s), excluding test/fixture/playground/docs directories (raw file count is led by "${languages[0]?.language}").`
+            : `Primary language "${primaryLanguage}" derived from ${totalSourceFiles} source file(s) outside test/fixture/playground/docs directories.`
+          : `Primary language "${primaryLanguage}" derived from all ${totalRecognizedFiles} recognized file(s) (insufficient non-fixture source files for weighted classification).`
+        : undefined;
 
     const frameworks: FrameworkIndicator[] = [];
     const seenFrameworks = new Set<string>();
@@ -302,6 +364,9 @@ export const languagesAnalyzer: Analyzer = {
     const summary: LanguagesSummary = {
       languages,
       totalRecognizedFiles,
+      ...(primaryLanguage !== undefined ? { primaryLanguage } : {}),
+      ...(primaryLanguageBasis !== undefined ? { primaryLanguageBasis } : {}),
+      ...(primaryLanguageNote !== undefined ? { primaryLanguageNote } : {}),
       frameworks,
       buildSystemIndicators: [...buildSystemIndicators].sort((a, b) => a.localeCompare(b)),
       disclaimer:

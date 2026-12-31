@@ -15,6 +15,14 @@ export interface ManifestSummary {
   readonly parseError?: string;
 }
 
+export interface CargoWorkspaceInfo {
+  readonly isWorkspace: boolean;
+  readonly hasRootPackage: boolean;
+  readonly hasWorkspacePackage: boolean;
+  readonly memberPatterns: readonly string[];
+  readonly discoveredMemberManifestCount: number;
+}
+
 export interface DependenciesSummary {
   readonly packageManagers: readonly string[];
   readonly manifests: readonly string[];
@@ -22,6 +30,7 @@ export interface DependenciesSummary {
   readonly ambiguousJsPackageManagers: boolean;
   readonly ambiguousPythonPackageManagers?: boolean;
   readonly metadataStandards?: readonly string[];
+  readonly workspace?: CargoWorkspaceInfo;
   readonly parsedManifests: readonly ManifestSummary[];
 }
 
@@ -211,7 +220,14 @@ function addRecordKeys(source: unknown, target: string[]): void {
   }
 }
 
-function parseCargoToml(text: string): { deps: string[]; devDeps: string[] } {
+function parseCargoToml(text: string): {
+  deps: string[];
+  devDeps: string[];
+  isWorkspace: boolean;
+  hasRootPackage: boolean;
+  hasWorkspacePackage: boolean;
+  memberPatterns: string[];
+} {
   let parsed: Record<string, unknown>;
   try {
     const raw = parseToml(text);
@@ -240,7 +256,16 @@ function parseCargoToml(text: string): { deps: string[]; devDeps: string[] } {
     }
   }
 
-  return { deps, devDeps };
+  const workspaceTable = isRecord(parsed['workspace']) ? parsed['workspace'] : undefined;
+  const isWorkspace = workspaceTable !== undefined;
+  const hasRootPackage = isRecord(parsed['package']);
+  const hasWorkspacePackage = workspaceTable !== undefined && isRecord(workspaceTable['package']);
+  const rawMembers = workspaceTable?.['members'];
+  const memberPatterns = Array.isArray(rawMembers)
+    ? rawMembers.filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
+    : [];
+
+  return { deps, devDeps, isWorkspace, hasRootPackage, hasWorkspacePackage, memberPatterns };
 }
 
 function parseGoMod(text: string): { deps: string[] } {
@@ -472,12 +497,35 @@ export const dependenciesAnalyzer: Analyzer = {
       }
     }
 
+    let cargoWorkspace: CargoWorkspaceInfo | undefined;
     const cargoPath = rootFilesByLower.get('cargo.toml');
     if (cargoPath !== undefined) {
       detectedManagers.add('Cargo');
       try {
         const text = await readContextText(context, cargoPath);
-        const { deps, devDeps } = parseCargoToml(text);
+        const {
+          deps,
+          devDeps,
+          isWorkspace,
+          hasRootPackage,
+          hasWorkspacePackage,
+          memberPatterns,
+        } = parseCargoToml(text);
+        if (isWorkspace) {
+          const discoveredMemberManifestCount = context.entries.filter(
+            (e) =>
+              e.type === 'file' &&
+              e.depth > 1 &&
+              e.name.toLowerCase() === 'cargo.toml',
+          ).length;
+          cargoWorkspace = {
+            isWorkspace: true,
+            hasRootPackage,
+            hasWorkspacePackage,
+            memberPatterns,
+            discoveredMemberManifestCount,
+          };
+        }
         const cappedDeps = capNames(deps);
         const cappedDev = capNames(devDeps);
         parsedManifests.push({
@@ -564,6 +612,7 @@ export const dependenciesAnalyzer: Analyzer = {
       ...(metadataStandards.size > 0
         ? { metadataStandards: [...metadataStandards].sort((a, b) => a.localeCompare(b)) }
         : {}),
+      ...(cargoWorkspace !== undefined ? { workspace: cargoWorkspace } : {}),
       parsedManifests,
     };
 

@@ -95,6 +95,9 @@ export function formatStepSummary(report: ScanReport, version: string): string {
   } else {
     lines.push('- None detected');
   }
+  if (languages !== undefined && languages.primaryLanguageNote !== undefined) {
+    lines.push(`- **Primary language:** ${escapeMarkdown(languages.primaryLanguageNote)}`);
+  }
   if (languages !== undefined && languages.frameworks.length > 0) {
     lines.push(
       `- **Framework indicators:** ${safeList(languages.frameworks.map((f) => `${f.name} (${f.source})`))}`,
@@ -194,6 +197,9 @@ export function formatStepSummary(report: ScanReport, version: string): string {
     }
     lines.push('');
     lines.push(`> ${escapeMarkdown(readiness.disclaimer)}`);
+    if (readiness.workspaceContext !== undefined) {
+      lines.push(`> **Workspace context:** ${escapeMarkdown(readiness.workspaceContext)}`);
+    }
   }
   lines.push('');
 

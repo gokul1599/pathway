@@ -32,6 +32,7 @@ export interface OnboardingReadiness {
   readonly rubricVersion: '1.0.0';
   readonly dimensions: readonly ReadinessDimension[];
   readonly disclaimer: string;
+  readonly workspaceContext?: string;
 }
 
 export interface OnboardingSummary {
@@ -160,6 +161,7 @@ function buildRoadmap(input: {
 }
 
 function buildReadiness(input: {
+  dependencies: DependenciesSummary | undefined;
   docs: DocsSummary | undefined;
   readme: ReadmeSummary | undefined;
   setup: SetupSummary | undefined;
@@ -381,6 +383,12 @@ function buildReadiness(input: {
   const totalScore = dimensions.reduce((sum, d) => sum + d.score, 0);
   const totalMax = dimensions.reduce((sum, d) => sum + d.maxScore, 0);
 
+  const workspace = input.dependencies?.workspace;
+  const workspaceContext =
+    workspace?.isWorkspace === true
+      ? `Workspace root detected (${workspace.discoveredMemberManifestCount} nested member manifest(s) discovered in scanned tree; member glob patterns are not expanded). Score reflects root-level onboarding evidence only and does not evaluate member-level documentation or code quality.`
+      : undefined;
+
   return {
     score: totalScore,
     maxScore: totalMax,
@@ -388,6 +396,7 @@ function buildReadiness(input: {
     dimensions,
     disclaimer:
       'Readiness scores summarize static documentation and evidence signals. A high score does not guarantee that setup commands will execute successfully.',
+    ...(workspaceContext !== undefined ? { workspaceContext } : {}),
   };
 }
 
@@ -414,6 +423,7 @@ export const onboardingAnalyzer: Analyzer = {
         contribution,
       }),
       readiness: buildReadiness({
+        dependencies,
         docs,
         readme,
         setup,
