@@ -8,5 +8,12 @@ export default defineConfig({
     testTimeout: 15_000,
     clearMocks: true,
     restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/types.ts', 'src/action/index.ts', 'src/cli/index.ts', 'dist/**', 'action-dist/**', 'tests/**'],
+      reporter: ['text', 'html', 'json-summary'],
+      reportsDirectory: './coverage',
+    },
   },
 });

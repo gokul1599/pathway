@@ -19,6 +19,8 @@ export interface DependenciesSummary {
   readonly manifests: readonly string[];
   readonly lockfiles: readonly string[];
   readonly ambiguousJsPackageManagers: boolean;
+  readonly ambiguousPythonPackageManagers?: boolean;
+  readonly metadataStandards?: readonly string[];
   readonly parsedManifests: readonly ManifestSummary[];
 }
 
@@ -32,6 +34,7 @@ const LOCKFILE_TO_MANAGER: readonly { readonly file: string; readonly manager: s
   { file: 'bun.lock', manager: 'Bun', ecosystem: 'node' },
   { file: 'bun.lockb', manager: 'Bun', ecosystem: 'node' },
   { file: 'poetry.lock', manager: 'Poetry', ecosystem: 'python' },
+  { file: 'uv.lock', manager: 'uv', ecosystem: 'python' },
   { file: 'cargo.lock', manager: 'Cargo', ecosystem: 'rust' },
   { file: 'go.sum', manager: 'Go modules', ecosystem: 'go' },
 ];
@@ -96,12 +99,21 @@ function parseRequirementsTxt(text: string): { deps: string[] } {
   return { deps };
 }
 
-function parsePyprojectToml(text: string): { deps: string[]; devDeps: string[]; isPoetry: boolean } {
+function parsePyprojectToml(text: string): {
+  deps: string[];
+  devDeps: string[];
+  isPoetry: boolean;
+  isUv: boolean;
+  isPep621: boolean;
+} {
   const deps: string[] = [];
   const devDeps: string[] = [];
   let isPoetry = false;
+  let isUv = false;
+  let isPep621 = false;
   let currentSection = '';
   let inProjectDepsArray = false;
+  let inOptionalDepsArray = false;
 
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -109,17 +121,28 @@ function parsePyprojectToml(text: string): { deps: string[]; devDeps: string[]; 
       continue;
     }
 
-    const sectionMatch = /^\[([^\]]+)\]$/.exec(line);
-    if (sectionMatch?.[1] !== undefined) {
-      currentSection = sectionMatch[1].trim().toLowerCase();
+    // Handle valid TOML array-of-tables (e.g., [[tool.mypy.overrides]]) and standard tables ([project]),
+    // allowing trailing comments while still rejecting genuinely malformed section headers.
+    const arrayTableMatch = /^\[\[([^\[\]]+)\]\](?:\s*#.*)?$/.exec(line);
+    const tableMatch = /^\[([^\[\]]+)\](?:\s*#.*)?$/.exec(line);
+    const sectionHeader = arrayTableMatch?.[1] ?? tableMatch?.[1];
+    if (sectionHeader !== undefined) {
+      currentSection = sectionHeader.trim().toLowerCase();
       inProjectDepsArray = false;
+      inOptionalDepsArray = false;
       if (currentSection === 'tool.poetry' || currentSection.startsWith('tool.poetry.')) {
         isPoetry = true;
+      } else if (currentSection === 'tool.uv' || currentSection.startsWith('tool.uv.')) {
+        isUv = true;
+      } else if (currentSection === 'project' || currentSection.startsWith('project.')) {
+        isPep621 = true;
       }
       continue;
     }
     if (line.startsWith('[')) {
-      throw new InvalidMetadataFileError('Malformed section header in pyproject.toml.');
+      if (!inProjectDepsArray && !inOptionalDepsArray) {
+        throw new InvalidMetadataFileError('Malformed section header in pyproject.toml.');
+      }
     }
 
     if (currentSection === 'project') {
@@ -145,6 +168,29 @@ function parsePyprojectToml(text: string): { deps: string[]; devDeps: string[]; 
       continue;
     }
 
+    if (currentSection === 'project.optional-dependencies') {
+      if (/^[A-Za-z0-9._-]+\s*=\s*\[/.test(line)) {
+        inOptionalDepsArray = !line.includes(']');
+        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
+          if (match[1] !== undefined) {
+            devDeps.push(match[1]);
+          }
+        }
+        continue;
+      }
+      if (inOptionalDepsArray) {
+        for (const match of line.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
+          if (match[1] !== undefined) {
+            devDeps.push(match[1]);
+          }
+        }
+        if (line.includes(']')) {
+          inOptionalDepsArray = false;
+        }
+      }
+      continue;
+    }
+
     if (currentSection === 'tool.poetry.dependencies') {
       const keyMatch = /^([A-Za-z0-9][A-Za-z0-9._-]*)\s*=/.exec(line);
       if (keyMatch?.[1] !== undefined && keyMatch[1].toLowerCase() !== 'python') {
@@ -164,11 +210,11 @@ function parsePyprojectToml(text: string): { deps: string[]; devDeps: string[]; 
     }
   }
 
-  if (inProjectDepsArray) {
+  if (inProjectDepsArray || inOptionalDepsArray) {
     throw new InvalidMetadataFileError('Unclosed dependencies array in pyproject.toml.');
   }
 
-  return { deps, devDeps, isPoetry };
+  return { deps, devDeps, isPoetry, isUv, isPep621 };
 }
 
 function parseCargoToml(text: string): { deps: string[]; devDeps: string[] } {
@@ -309,6 +355,8 @@ export const dependenciesAnalyzer: Analyzer = {
     const lockfiles: string[] = [];
     const detectedManagers = new Set<string>();
     const jsLockManagers = new Set<string>();
+    const pythonManagers = new Set<string>();
+    const metadataStandards = new Set<string>();
 
     for (const spec of LOCKFILE_TO_MANAGER) {
       const relPath = rootFilesByLower.get(spec.file);
@@ -317,6 +365,8 @@ export const dependenciesAnalyzer: Analyzer = {
         detectedManagers.add(spec.manager);
         if (spec.ecosystem === 'node') {
           jsLockManagers.add(spec.manager);
+        } else if (spec.ecosystem === 'python') {
+          pythonManagers.add(spec.manager);
         }
       }
     }
@@ -393,10 +443,20 @@ export const dependenciesAnalyzer: Analyzer = {
     if (pyprojectPath !== undefined) {
       try {
         const text = await readContextText(context, pyprojectPath);
-        const { deps, devDeps, isPoetry } = parsePyprojectToml(text);
+        const { deps, devDeps, isPoetry, isUv, isPep621 } = parsePyprojectToml(text);
+        if (isPep621) {
+          metadataStandards.add('PEP 621');
+        }
         if (isPoetry) {
           detectedManagers.add('Poetry');
-        } else if (!detectedManagers.has('pip') && !detectedManagers.has('Poetry')) {
+          pythonManagers.add('Poetry');
+        }
+        if (isUv) {
+          detectedManagers.add('uv');
+          pythonManagers.add('uv');
+        }
+        // Only infer pip when no explicit Python manager (uv, Poetry) or requirements.txt was found.
+        if (!isPoetry && !isUv && !pythonManagers.has('uv') && !pythonManagers.has('Poetry') && !detectedManagers.has('pip')) {
           detectedManagers.add('pip');
         }
         const cappedDeps = capNames(deps);
@@ -492,11 +552,28 @@ export const dependenciesAnalyzer: Analyzer = {
       });
     }
 
+    const ambiguousPythonPackageManagers = pythonManagers.size > 1;
+    if (ambiguousPythonPackageManagers) {
+      const managers = [...pythonManagers].sort((a, b) => a.localeCompare(b));
+      findings.push({
+        id: 'deps-ambiguous-python-package-manager',
+        severity: 'warning',
+        category: 'dependencies',
+        title: 'Multiple Python package manager indicators found',
+        message: `Found conflicting indicators for: ${managers.join(', ')}. Verify which Python package manager is canonical before installing dependencies.`,
+        recommendation: 'Keep only one Python lockfile/tool configuration unless intentionally documented.',
+      });
+    }
+
     const summary: DependenciesSummary = {
       packageManagers: [...detectedManagers].sort((a, b) => a.localeCompare(b)),
       manifests,
       lockfiles,
       ambiguousJsPackageManagers,
+      ...(ambiguousPythonPackageManagers ? { ambiguousPythonPackageManagers: true } : {}),
+      ...(metadataStandards.size > 0
+        ? { metadataStandards: [...metadataStandards].sort((a, b) => a.localeCompare(b)) }
+        : {}),
       parsedManifests,
     };
 
