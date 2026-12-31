@@ -1,0 +1,53 @@
+name: Live Accuracy Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'benchmarks/p30-gold-benchmark.json'
+      - 'scripts/run-accuracy-benchmark.mjs'
+      - 'src/github/**'
+      - 'src/analyzers/**'
+  pull_request:
+    paths:
+      - 'benchmarks/p30-gold-benchmark.json'
+      - 'scripts/run-accuracy-benchmark.mjs'
+      - 'src/github/**'
+      - 'src/analyzers/**'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies and build
+        run: npm ci && npm run build
+
+      - name: Run live 25-repository accuracy benchmark
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/run-accuracy-benchmark.mjs \
+            --json-out benchmark-results.json \
+            --md-out benchmark-report.md
+
+      - name: Upload benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accuracy-benchmark-results
+          path: |
+            benchmark-results.json
+            benchmark-report.md
+          retention-days: 14

@@ -108,6 +108,15 @@ export interface DashboardRuntimeRequirement {
   readonly source: string;
 }
 
+export interface DashboardCommandEvidence {
+  readonly kind: 'install' | 'dev' | 'build' | 'test';
+  readonly command: string;
+  readonly source: string;
+  readonly classification: 'DIRECT' | 'INFERRED' | 'HEURISTIC' | 'UNKNOWN';
+  readonly confidence: 'high' | 'medium' | 'low';
+  readonly explanation: string;
+}
+
 export interface DashboardSetupSummary {
   readonly runtimes: readonly DashboardRuntimeRequirement[];
   readonly packageManagers: readonly string[];
@@ -116,6 +125,7 @@ export interface DashboardSetupSummary {
   readonly devCommand?: string;
   readonly buildCommand?: string;
   readonly testCommand?: string;
+  readonly commands?: readonly DashboardCommandEvidence[];
   readonly availableScripts: readonly string[];
   readonly envExamplePresent: boolean;
   readonly ciPresent: boolean;
