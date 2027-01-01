@@ -1,13 +1,14 @@
 {
   "provenance": {
-    "resultsVersion": "2.0.0",
+    "resultsVersion": "3.0.0",
     "corpusVersion": "1.1.0",
-    "repositoryHeadRevision": "d866ef35f6afbe6dadac8f3f8a5c40154534166c",
+    "repositoryHeadRevision": "307c9e121e439f6e41c5ab35f25ea3125c7a427b",
     "scannerImplementationRevision": "bfb591519c7d231dcd443ff4d58b456f4cc71177",
-    "evaluationRunnerRevision": "d866ef35f6afbe6dadac8f3f8a5c40154534166c",
-    "runTimestamp": "2027-01-01T12:05:52.654Z"
+    "evaluationRunnerRevision": "307c9e121e439f6e41c5ab35f25ea3125c7a427b",
+    "runTimestamp": "2027-01-01T12:10:05.779Z"
   },
-  "milestone": "P32.1.1",
+  "milestone": "P32.1.2",
+  "methodologyNote": "Manually selected real-world audit corpus across 7 ecosystems; not statistically representative of all GitHub repositories. Known gaps are separated from regression failures and counted as misses in coverage metrics.",
   "excludedIncompleteOrBlocked": [
     {
       "repo": "withastro/astro",
@@ -30,48 +31,99 @@
     "incompleteScans": 0,
     "scanErrors": 0,
     "evidenceMismatches": 0,
+    "totalExpected": 31,
+    "totalDetected": 23,
+    "totalKnownGaps": 8,
+    "evidenceRegressionStatus": "PASS",
+    "detectionCoverageStatus": "PARTIALLY_IMPLEMENTED",
     "passed": true
+  },
+  "roleCounts": {
+    "runtime": 6,
+    "dev": 1,
+    "peer": 0,
+    "optional": 4,
+    "group": 4,
+    "unclassified": 1,
+    "package-identity": 5,
+    "pep621-classifier": 2,
+    "workspace-dependency": 0
   },
   "metricsByCategory": {
     "dependency-consumer": {
       "repos": 5,
-      "beforeDetected": 2,
-      "beforeMissed": 5,
-      "expectedRuntimeOrGo": 7,
-      "detected": 6,
-      "missed": 1,
-      "falsePositives": 0
+      "expectedImplemented": 16,
+      "knownGaps": 1,
+      "expectedTotal": 17,
+      "detected": 16,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 1,
+      "precisionPct": 100,
+      "recallImplementedPct": 100,
+      "recallTotalPct": 94.1,
+      "coverageStatus": "PARTIALLY_IMPLEMENTED"
     },
     "package-self-identity": {
       "repos": 7,
-      "beforeDetected": 0,
-      "beforeMissed": 9,
-      "expected": 9,
+      "expectedImplemented": 5,
+      "knownGaps": 4,
+      "expectedTotal": 9,
       "detected": 5,
-      "missed": 4,
-      "falsePositives": 0
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 4,
+      "precisionPct": 100,
+      "recallImplementedPct": 100,
+      "recallTotalPct": 55.6,
+      "coverageStatus": "PARTIALLY_IMPLEMENTED"
     },
     "framework-classifier": {
       "repos": 2,
-      "beforeDetected": 2,
-      "beforeMissed": 0,
-      "expected": 2,
+      "expectedImplemented": 2,
+      "knownGaps": 0,
+      "expectedTotal": 2,
       "detected": 2,
-      "missed": 0,
-      "falsePositives": 0
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": 100,
+      "recallImplementedPct": 100,
+      "recallTotalPct": 100,
+      "coverageStatus": "IMPLEMENTED"
     },
     "workspace-declaration": {
       "repos": 3,
-      "status": "not-implemented-yet",
-      "expected": 3,
+      "expectedImplemented": 0,
+      "knownGaps": 3,
+      "expectedTotal": 3,
       "detected": 0,
-      "missed": 3,
-      "falsePositives": 0
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 3,
+      "precisionPct": null,
+      "recallImplementedPct": null,
+      "recallTotalPct": 0,
+      "coverageStatus": "KNOWN_GAP"
     },
     "negative-control": {
       "repos": 7,
-      "expected": 0,
-      "falsePositives": 0
+      "expectedImplemented": 0,
+      "knownGaps": 0,
+      "expectedTotal": 0,
+      "detected": 0,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": null,
+      "recallImplementedPct": null,
+      "recallTotalPct": null,
+      "coverageStatus": "IMPLEMENTED"
     }
   },
   "repositories": [
@@ -81,6 +133,7 @@
       "ecosystem": "go",
       "evidenceCategory": "dependency-consumer",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 209,
       "packageManagers": [
@@ -97,7 +150,12 @@
           "dependencyRole": "unclassified",
           "evidence": "Listed in go.mod require (github.com/gin-gonic/gin v1.13.0)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "gofiber/fiber",
@@ -105,6 +163,7 @@
       "ecosystem": "go",
       "evidenceCategory": "package-self-identity",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 884,
       "packageManagers": [
@@ -120,7 +179,12 @@
           "evidenceType": "package-identity",
           "evidence": "Go module identity declared in go.mod (github.com/gofiber/fiber/v3)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "labstack/echo",
@@ -128,6 +192,7 @@
       "ecosystem": "go",
       "evidenceCategory": "package-self-identity",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 174,
       "packageManagers": [
@@ -143,7 +208,12 @@
           "evidenceType": "package-identity",
           "evidence": "Go module identity declared in go.mod (github.com/labstack/echo/v5)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "spf13/cobra",
@@ -151,6 +221,7 @@
       "ecosystem": "go",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 76,
       "packageManagers": [
@@ -159,7 +230,12 @@
       "lockfiles": [
         "go.sum"
       ],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "tokio-rs/axum",
@@ -169,7 +245,8 @@
       "secondaryEvidenceCategories": [
         "package-self-identity"
       ],
-      "status": "PASS",
+      "status": "KNOWN_GAP",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 689,
       "packageManagers": [
@@ -178,7 +255,27 @@
       "lockfiles": [
         "Cargo.lock"
       ],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": [
+        {
+          "name": "Axum",
+          "source": "Cargo.toml",
+          "evidenceType": "workspace-dependency",
+          "category": "workspace-declaration",
+          "reason": "Cargo workspace member discovery and Rust framework mappings deferred to P32.2."
+        },
+        {
+          "name": "Axum",
+          "source": "axum/Cargo.toml",
+          "evidenceType": "package-identity",
+          "category": "package-self-identity",
+          "reason": "Nested Cargo member parsing and Rust framework mappings deferred to P32.2."
+        }
+      ]
     },
     {
       "repo": "actix/actix-web",
@@ -188,7 +285,8 @@
       "secondaryEvidenceCategories": [
         "package-self-identity"
       ],
-      "status": "PASS",
+      "status": "KNOWN_GAP",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 556,
       "packageManagers": [
@@ -197,7 +295,27 @@
       "lockfiles": [
         "Cargo.lock"
       ],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": [
+        {
+          "name": "Actix Web",
+          "source": "Cargo.toml",
+          "evidenceType": "workspace-dependency",
+          "category": "workspace-declaration",
+          "reason": "[workspace.dependencies] extraction and Rust framework mappings deferred to P32.2."
+        },
+        {
+          "name": "Actix Web",
+          "source": "actix-web/Cargo.toml",
+          "evidenceType": "package-identity",
+          "category": "package-self-identity",
+          "reason": "Nested Cargo member parsing and Rust framework mappings deferred to P32.2."
+        }
+      ]
     },
     {
       "repo": "BurntSushi/ripgrep",
@@ -205,6 +323,7 @@
       "ecosystem": "rust",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 289,
       "packageManagers": [
@@ -213,31 +332,64 @@
       "lockfiles": [
         "Cargo.lock"
       ],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "spring-projects/spring-petclinic",
       "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
       "ecosystem": "java",
       "evidenceCategory": "dependency-consumer",
-      "status": "PASS",
+      "status": "KNOWN_GAP",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 183,
       "packageManagers": [],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": [
+        {
+          "name": "Spring Boot",
+          "source": "pom.xml",
+          "evidenceType": "dependency",
+          "category": "dependency-consumer",
+          "reason": "Maven pom.xml XML parsing deferred to P32.2."
+        }
+      ]
     },
     {
       "repo": "codecentric/spring-boot-admin",
       "sha": "c3ec33314606fbe441facfe40a3fde54bbdd1398",
       "ecosystem": "java",
       "evidenceCategory": "workspace-declaration",
-      "status": "PASS",
+      "status": "KNOWN_GAP",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 1932,
       "packageManagers": [],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": [
+        {
+          "name": "Spring Boot",
+          "source": "pom.xml",
+          "evidenceType": "workspace-dependency",
+          "category": "workspace-declaration",
+          "reason": "Maven multi-module XML property parsing deferred to P32.2."
+        }
+      ]
     },
     {
       "repo": "google/gson",
@@ -245,11 +397,17 @@
       "ecosystem": "java",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 442,
       "packageManagers": [],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "laravel/laravel",
@@ -257,6 +415,7 @@
       "ecosystem": "php",
       "evidenceCategory": "dependency-consumer",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 100,
       "packageManagers": [
@@ -272,7 +431,12 @@
           "dependencyRole": "runtime",
           "evidence": "Listed in composer.json require (laravel/framework)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "slimphp/Slim-Skeleton",
@@ -280,6 +444,7 @@
       "ecosystem": "php",
       "evidenceCategory": "dependency-consumer",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 77,
       "packageManagers": [
@@ -294,7 +459,12 @@
           "dependencyRole": "runtime",
           "evidence": "Listed in composer.json require (slim/slim)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "guzzle/guzzle",
@@ -302,20 +472,27 @@
       "ecosystem": "php",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 212,
       "packageManagers": [
         "Composer"
       ],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "rails/rails",
       "sha": "e89aef87bda76bf5af6e103f788c563a15327beb",
       "ecosystem": "ruby",
       "evidenceCategory": "package-self-identity",
-      "status": "PASS",
+      "status": "KNOWN_GAP",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 6192,
       "packageManagers": [
@@ -324,19 +501,46 @@
       "lockfiles": [
         "yarn.lock"
       ],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": [
+        {
+          "name": "Rails",
+          "source": "rails.gemspec",
+          "evidenceType": "package-identity",
+          "category": "package-self-identity",
+          "reason": "Ruby Gemfile and .gemspec parsing deferred to P32.2."
+        }
+      ]
     },
     {
       "repo": "sinatra/sinatra",
       "sha": "2e3f79139154b8bfdaad7ad516f35dcb0e70446a",
       "ecosystem": "ruby",
       "evidenceCategory": "package-self-identity",
-      "status": "PASS",
+      "status": "KNOWN_GAP",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 326,
       "packageManagers": [],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": [
+        {
+          "name": "Sinatra",
+          "source": "sinatra.gemspec",
+          "evidenceType": "package-identity",
+          "category": "package-self-identity",
+          "reason": "Ruby Gemfile and .gemspec parsing deferred to P32.2."
+        }
+      ]
     },
     {
       "repo": "rubocop/rubocop",
@@ -344,11 +548,17 @@
       "ecosystem": "ruby",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 2461,
       "packageManagers": [],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "vercel/commerce",
@@ -356,6 +566,7 @@
       "ecosystem": "js-ts",
       "evidenceCategory": "dependency-consumer",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 99,
       "packageManagers": [
@@ -379,7 +590,12 @@
           "dependencyRole": "runtime",
           "evidence": "Listed in package.json dependencies (react)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 2,
+      "matchedCount": 2,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "nestjs/nest",
@@ -390,6 +606,7 @@
         "dependency-consumer"
       ],
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 3703,
       "packageManagers": [
@@ -419,7 +636,12 @@
           "dependencyRole": "dev",
           "evidence": "Listed in package.json devDependencies (fastify)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 3,
+      "matchedCount": 3,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "fastify/fastify",
@@ -427,6 +649,7 @@
       "ecosystem": "js-ts",
       "evidenceCategory": "package-self-identity",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 426,
       "packageManagers": [
@@ -440,7 +663,12 @@
           "evidenceType": "package-identity",
           "evidence": "Package identity declared in package.json name (fastify)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "sindresorhus/is",
@@ -448,13 +676,19 @@
       "ecosystem": "js-ts",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 21,
       "packageManagers": [
         "npm (inferred)"
       ],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "pallets/flask",
@@ -462,6 +696,7 @@
       "ecosystem": "python",
       "evidenceCategory": "framework-classifier",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 286,
       "packageManagers": [
@@ -477,7 +712,12 @@
           "evidenceType": "pep621-classifier",
           "evidence": "PEP 621 classifier: Framework :: Flask"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "fastapi/fastapi",
@@ -488,6 +728,7 @@
         "dependency-consumer"
       ],
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 3760,
       "packageManagers": [
@@ -518,7 +759,12 @@
           "dependencyGroup": "tests-no-mcp",
           "evidence": "Listed in pyproject.toml dependency-groups.tests-no-mcp (flask)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 3,
+      "matchedCount": 3,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "litestar-org/litestar",
@@ -526,6 +772,7 @@
       "ecosystem": "python",
       "evidenceCategory": "package-self-identity",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 1901,
       "packageManagers": [
@@ -597,7 +844,12 @@
           "dependencyGroup": "test",
           "evidence": "Listed in pyproject.toml dependency-groups.test (litestar)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 8,
+      "matchedCount": 8,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "psf/requests",
@@ -605,13 +857,19 @@
       "ecosystem": "python",
       "evidenceCategory": "negative-control",
       "status": "PASS",
+      "regressionPassed": true,
       "complete": true,
       "entriesScanned": 144,
       "packageManagers": [
         "pip"
       ],
       "lockfiles": [],
-      "detectedFrameworks": []
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     }
   ]
 }
