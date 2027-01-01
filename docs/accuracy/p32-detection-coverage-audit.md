@@ -1,145 +1,96 @@
-# P32.0 — Pathway Real-World Detection Coverage Audit
+# P32.0.1 — Pathway Real-World Detection Coverage Audit
 
 ## 1. Executive Summary
 
 - **Base revision audited:** `ccaf8e952e6f00e8122224acbab271f75f52f8ae` (`origin/main`)
-- **Audit branch:** `feat/p32-detection-coverage-audit`
-- **Audit mode:** Read-only code inventory + live pinned-commit corpus (`24` complete scans, `1` incomplete scan, `1` blocked redirect — `26` total evaluated, `24` in complete-scan corpus).
-- **Headline finding:** Pathway's **language recognition** and **P30 benchmarked parsers** (`package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`) are accurate within their implemented scope, **but framework detection covers only 8 frameworks across 2 ecosystems (JS/TS and Python)** and **all manifest/lockfile inspection is root-only (`depth === 1`)**.
-- **Top P32.1 opportunities** (reusing existing safe parsers with zero new dependencies):
-  1. Add **Go** framework indicator mappings (`gin`, `fiber`, `echo`) using already-parsed `go.mod`.
-  2. Add **PHP** `composer.json` JSON parsing (already in `ALLOWED_METADATA_FILES`) + framework indicators (`laravel/framework`, `symfony/framework-bundle`, `slim/slim`).
-  3. Add **Python** `starlette`, `sanic`, `litestar` and **JS/TS** `fastify`, `@nestjs/core` mappings.
-  4. Separate `devDependencies` / `peerDependencies` / `optionalDependencies` / Poetry non-runtime groups from runtime framework evidence in `languages.ts`.
+- **Audit branch:** `feat/p32-detection-coverage-audit` (corpus `v1.1.0`)
+- **Audit mode:** Read-only code inventory + pinned-commit manifest/gemspec/workspace reinspection. Zero scanner or dashboard code modified.
+- **Key P32.0.1 correction:** Evidence categories are now strictly separated so **package self-identity** (`gofiber/fiber`, `labstack/echo`, `rails/rails`, `sinatra/sinatra`, `nestjs/nest`, `fastify/fastify`, `litestar-org/litestar`), **workspace declarations** (`tokio-rs/axum`, `actix/actix-web`, `codecentric/spring-boot-admin`), **PEP 621 classifiers** (`pallets/flask`, `fastapi/fastapi`), and **downstream dependency consumers** (`gin-gonic/examples`, `spring-projects/spring-petclinic`, `laravel/laravel`, `slimphp/Slim-Skeleton`, `vercel/commerce`, plus `starlette` in `fastapi/fastapi`) are **never combined into one misleading score**.
 
 ---
 
-## 2. Exact Current Implementation Inventory
+## 2. Reconciled Candidate Funnel
 
-Verified directly from source on `ccaf8e952e6f00e8122224acbab271f75f52f8ae`:
+| Stage | Count | Details |
+| --- | ---: | --- |
+| Initial probed candidates | **27** | `25` complete, `1` incomplete (`withastro/astro`), `1` blocked (`encode/starlette`) |
+| Replacements added after manifest inspection | **2** | `rubocop/rubocop` (for `sidekiq/sidekiq`), `gofiber/fiber` (for `gofiber/template`) |
+| **Total unique candidates evaluated** | **29** | `24 + 3 + 1 + 1 = 29` (reconciled programmatically) |
+| Selected complete corpus | **24** | `7` ecosystems (`go`: 4, `rust`: 3, `java`: 3, `php`: 3, `ruby`: 3, `js-ts`: 4, `python`: 4) |
+| Rejected complete candidates | **3** | `sidekiq/sidekiq`, `gofiber/template`, `nuxt/starter` |
+| Incomplete scans (excluded) | **1** | `withastro/astro` (`ee58ec5` — `max_tree_entries` at 10,000 cap) |
+| Blocked scans (excluded) | **1** | `encode/starlette` (HTTP 301 redirect rejected by strict redirect guard) |
 
-- **`src/analyzers/languages.ts`:**
-  - Maps file extensions across 15+ languages (`JS`, `TS`, `Python`, `Java`, `C`, `C++`, `C#`, `Go`, `Rust`, `PHP`, `Ruby`, `Swift`, `Kotlin`, `HTML`, `CSS`, `Shell`) plus special names (`Gemfile`, `Rakefile` → `Ruby`).
-  - `primaryLanguage` uses non-test source-directory file counts when `>= 3` source files and `>= 10%` of recognized files; otherwise falls back to all recognized files.
-  - `JS_FRAMEWORK_DEPS` (`root package.json` only): `next`, `react`, `vue`, `@angular/core`, `express`. Merges `dependencies`, `devDependencies`, `peerDependencies`, and `optionalDependencies` into a single `Set` without distinguishing dependency role.
-  - `PYTHON_FRAMEWORK_DEPS` / `PYTHON_FRAMEWORK_CLASSIFIERS` (`root pyproject.toml` & `root requirements.txt` only): `fastapi`, `django`, `flask`. Merges `project.dependencies`, `tool.poetry.dependencies`, and **all** `tool.poetry.group.*.dependencies` (including dev/test groups). PEP 621 `project.optional-dependencies` and PEP 735 `dependency-groups` are **not** inspected for frameworks.
-- **`src/analyzers/dependencies.ts`:**
-  - Strictly filters to **root-level files only** (`e.depth === 1`).
-  - Full parsers: `package.json` (`json`), `pyproject.toml` (`toml` via `smol-toml`), `requirements.txt` (`line-parser`), `Cargo.toml` (`toml` via `smol-toml`, with `[workspace]` member count discovery), `go.mod` (`line-parser`).
-  - Existence-only manifests: `composer.json`, `Gemfile`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `deno.json`, `deno.jsonc`.
-  - Unrecognized manifests: `.csproj`, `.fsproj`, `.sln`, `Package.swift`.
-  - Lockfiles (`depth === 1`): `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb`, `poetry.lock`, `uv.lock`, `Cargo.lock`, `go.sum`.
-  - Missing lockfiles: `composer.lock`, `Gemfile.lock`, `Pipfile.lock`, `gradle.lockfile`, `packages.lock.json`, `Package.resolved`, `deno.lock`.
-- **`src/core/constants.ts`:**
-  - `ALLOWED_METADATA_FILES` already includes `composer.json`, `gemfile`, `pom.xml`, `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`, `deno.json`, `deno.jsonc`, `bunfig.toml`.
+### Rejected Complete Candidates
 
----
-
-## 3. Ecosystem Support Matrix
-
-| Ecosystem | Lang Recognition | Manifest Recognition | Manifest Parsing | Dep Extraction | Framework Detection | Package Mgr Detection | Lockfile Recognition |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| JS/TS | Yes | Yes (`package.json`) | Yes (JSON) | Yes | Partial (5 deps) | Yes (npm/pnpm/Yarn/Bun) | Yes (6 files) |
-| Python | Yes | Yes (`pyproject.toml`, `requirements.txt`) | Yes (TOML + lines) | Yes | Partial (3 deps + classifiers) | Yes (uv/Poetry/pip) | Yes (`uv.lock`, `poetry.lock`) |
-| Go | Yes | Yes (`go.mod`) | Yes (line-parser) | Yes | **No** | Yes (`Go modules`) | Yes (`go.sum`) |
-| Rust | Yes | Yes (`Cargo.toml`) | Yes (TOML) | Yes (excl. `[workspace.dependencies]`) | **No** | Yes (`Cargo`) | Yes (`Cargo.lock`) |
-| Java | Yes | Yes (`pom.xml`, `build.gradle*`) | **No** (existence-only) | **No** | **No** | **No** | **No** |
-| PHP | Yes | Yes (`composer.json`) | **No** (existence-only) | **No** | **No** | **No** | **No** (`composer.lock` missing) |
-| Ruby | Yes | Yes (`Gemfile`) | **No** (existence-only) | **No** | **No** | **No** | **No** (`Gemfile.lock` missing) |
-| .NET | Yes (`.cs`) | **No** | **No** | **No** | **No** | **No** | **No** |
-| Swift | Yes (`.swift`) | **No** | **No** | **No** | **No** | **No** | **No** |
-| Kotlin | Yes (`.kt`, `.kts`) | Partial (`build.gradle.kts`) | **No** (existence-only) | **No** | **No** | **No** | **No** |
+- **`sidekiq/sidekiq` (`db3a06ee152973b885abeac2c5d8045e3d12c58c`):** `Gemfile` declares Rails-related gems (`L16: actionmailer`, `L17: actionpack`, `L18: activejob`, `L19: activerecord`, `L20: railties`, `L22: activerecord-jdbcsqlite3-adapter`), making it unsuitable as a clean Ruby negative control. Replaced by `rubocop/rubocop`.
+- **`gofiber/template` (`f0b52beb98466f582f0ffdd26827cc2fab5abe65`):** Root `go.mod` did not declare `github.com/gofiber/fiber` as a direct dependency. Replaced by `gofiber/fiber`.
+- **`nuxt/starter` (`b43860bcd9af781658501b2a57d27c2e2fd9e5a6`):** Complete scan reported `manifests=[]`, so it did not provide root `package.json` dependency evidence for Nuxt.
 
 ---
 
-## 4. Framework Coverage Matrix
+## 3. Evidence Categories
 
-- **Implemented (8):** `Next.js`, `React`, `Vue`, `Angular`, `Express` (JS/TS); `Flask`, `Django`, `FastAPI` (Python).
-- **Verified unsupported gaps:**
-  - Go: `Gin`, `Fiber`, `Echo`
-  - Rust: `Axum`, `Actix Web`, `Rocket`
-  - Java: `Spring Boot`, `Quarkus`, `Micronaut`
-  - PHP: `Laravel`, `Symfony`, `Slim`
-  - Ruby: `Rails`, `Sinatra`, `Hanami`
-  - JS/TS: `NestJS` (`@nestjs/core`), `Fastify`, `Svelte`, `Nuxt`, `Astro`
-  - Python: `Starlette`, `Sanic`, `Litestar`
+| Category | Definition |
+| --- | --- |
+| `dependency-consumer` | Downstream application/library declares a framework in its dependency manifest. |
+| `package-self-identity` | Repository identifies itself as the framework package/module (`package.json` `name`, `pyproject.toml` `name`, `go.mod` `module`, `.gemspec` `s.name`, or member `Cargo.toml` `name`). |
+| `framework-classifier` | Framework evidence from package metadata classifiers (e.g., PEP 621 `Framework :: *`). |
+| `workspace-declaration` | Framework evidence declared in workspace-level metadata (`[workspace] members`, `[workspace.dependencies]`, Maven multi-module properties). |
+| `negative-control` | Complete scan confirming absence of target frameworks in supported manifest scope. |
 
 ---
 
-## 5. Monorepo Coverage Assessment
+## 4. Separate Evaluation Metrics (Complete Scans Only)
 
-- **Implemented:** `Cargo.toml` `[workspace]` member pattern capture and nested `Cargo.toml` file count (`discoveredMemberManifestCount`); `pnpm-workspace.yaml` presence triggers `pnpm` detection.
-- **Not implemented:**
-  - npm/pnpm/yarn workspace package discovery or parsing of nested `package.json` files.
-  - Nested Python (`pyproject.toml` / `requirements.txt`), Go (`go.mod`), or Maven/Gradle multi-module parsing.
-  - Per-application or conflicting-framework reporting across workspace packages.
-  - **Real-world evidence:** In `codecentric/spring-boot-admin`, the nested UI module skews `primaryLanguage` to `TypeScript` while root `pom.xml` is existence-only.
+Do **not** combine these categories into a single headline framework accuracy number:
 
----
+1. **Downstream `dependency-consumer` framework instances:** **2 detected / 5 missed** (7 distinct instances across 6 repos: `vercel/commerce` `Next.js` ✓ & `React` ✓; missed: `gin-gonic/examples` `Gin`, `spring-projects/spring-petclinic` `Spring Boot`, `laravel/laravel` `Laravel`, `slimphp/Slim-Skeleton` `Slim`, and `fastapi/fastapi` `Starlette` runtime dep L45).
+2. **`package-self-identity` repositories:** **0 detected / 9 missed** (`gofiber/fiber`, `labstack/echo`, `tokio-rs/axum`, `actix/actix-web`, `rails/rails`, `sinatra/sinatra`, `nestjs/nest`, `fastify/fastify`, `litestar-org/litestar`).
+3. **`framework-classifier` repositories:** **2 detected / 0 missed** (`pallets/flask`, `fastapi/fastapi`).
+4. **`workspace-declaration` repositories:** **0 detected / 3 missed** (`tokio-rs/axum`, `actix/actix-web`, `codecentric/spring-boot-admin`).
+5. **Negative controls:** **7/7 true negatives**, **0 confirmed false positives** in the selected corpus.
 
-## 6. False-Positive Risk Assessment
-
-Confirmed code-level risks:
-1. **`devDependencies` / `peerDependencies` / `optionalDependencies` conflation (`languages.ts`):** All four `package.json` maps are merged identically into one `Set`, so a framework installed only for tests or peer compatibility produces the same framework indicator as a runtime dependency.
-2. **Poetry non-runtime group conflation (`languages.ts`):** All `tool.poetry.group.*.dependencies` tables (e.g., `dev`, `docs`, `test`) are merged into the framework detection `Set`.
-3. **Documentation mentions:** README / docs text is **not** used for framework detection (no false-positive risk there).
-4. **Malformed manifests:** Safely caught and logged as warnings by `dependenciesAnalyzer`; `languagesAnalyzer` swallows parse errors silently.
-5. **Static indicator disclaimer:** Pathway already emits a static disclaimer that framework detections are indicators, not proof of runtime usage.
+> **Important distinction:** Zero confirmed false positives in these 7 negative controls does **not** eliminate the code-level false-positive risks confirmed in `src/analyzers/languages.ts` (`devDependencies` / `peerDependencies` / `optionalDependencies` and `tool.poetry.group.*.dependencies` conflation), which were **not** exercised by these negative controls.
 
 ---
 
-## 7. Pinned Repository Corpus Summary (`benchmarks/p32-detection-coverage-corpus.json`)
+## 5. Exact Disputed-Repository Reinspection Results
 
-- **Complete scans:** **24** (7 ecosystems, at least 2 positives + 1 negative control each).
-- **Excluded incomplete/blocked scans (2):**
-  - `withastro/astro` (`ee58ec5`) — `INCOMPLETE_SCAN` (`max_tree_entries` at 10,000 cap).
-  - `encode/starlette` — `BLOCKED` (HTTP 301 redirect rejected by strict redirect guard).
-- **Negative control note:** `sidekiq/sidekiq` was initially probed as a Ruby negative control but rejected after its `Gemfile` was found to declare `actionmailer`/`actionpack`/`activejob`/`activerecord`/`railties`; replaced with `rubocop/rubocop`.
-
----
-
-## 8. Confirmed Findings (False Negatives & Observations)
-
-- **True Positives (2):** `vercel/commerce` (`Next.js`, `React`), `pallets/flask` (`Flask`).
-- **Partial True Positive / False Negative (1):** `fastapi/fastapi` (`FastAPI` detected via classifier, `Starlette` runtime dep L45 missed).
-- **Unsupported Framework Mapping (7 FNs):** `gin-gonic/examples` (`Gin`), `gofiber/fiber` (`Fiber`), `labstack/echo` (`Echo`), `actix/actix-web` (`Actix Web`), `nestjs/nest` (`NestJS`, though `Express` detected from runtime dep `express@5.3.0`), `fastify/fastify` (`Fastify`), `litestar-org/litestar` (`Litestar`).
-- **Unsupported Manifest Format (6 FNs):** `spring-projects/spring-petclinic` (`pom.xml`), `codecentric/spring-boot-admin` (`pom.xml` + `primaryLanguage: TypeScript` skew), `laravel/laravel` (`composer.json`), `slimphp/Slim-Skeleton` (`composer.json`), `rails/rails` (`Gemfile`), `sinatra/sinatra` (`Gemfile`).
-- **Workspace Discovery Limitation (1 FN):** `tokio-rs/axum` (`Cargo.toml` `[workspace]` root).
-- **True Negatives (7):** `spf13/cobra`, `BurntSushi/ripgrep`, `google/gson`, `guzzle/guzzle`, `rubocop/rubocop`, `sindresorhus/is`, `psf/requests`.
-- **False Positives:** `0` confirmed in the 24 complete-scan corpus repositories (note: `nestjs/nest` emits `Express` from an actual runtime dependency `express@5.3.0`).
+| Repository | Verified Source Evidence | Primary Category | Multiple Root Causes |
+| --- | --- | --- | --- |
+| `rails/rails` | `Gemfile` L4 `gemspec` → `rails.gemspec` L7 `s.name = "rails"` | `package-self-identity` | `unsupported_manifest_format`, `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `sinatra/sinatra` | `Gemfile` L4 `gemspec` → `sinatra.gemspec` L5 `Gem::Specification.new 'sinatra'` | `package-self-identity` | `unsupported_manifest_format`, `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `tokio-rs/axum` | Root `Cargo.toml` `[workspace] members = ["axum", ...]` + `axum/Cargo.toml` `name = "axum"` | `workspace-declaration` (+ `package-self-identity`) | `workspace_discovery_limitation`, `unsupported_framework_mapping` |
+| `actix/actix-web` | Root `Cargo.toml` `[workspace.dependencies] actix-web` + `actix-web/Cargo.toml` `name = "actix-web"` | `workspace-declaration` (+ `package-self-identity`) | `workspace_dependency_extraction_limitation`, `unsupported_framework_mapping` |
+| `nestjs/nest` | `package.json` L2 `"name": "@nestjs/core"`, L68 `"express": "5.3.0"` (`dependencies`), `@nestjs/*` only in `devDependencies` | `package-self-identity` (+ `dependency-consumer` for `Express`) | `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `fastify/fastify` | `package.json` L2 `"name": "fastify"` (not in any dependency map) | `package-self-identity` | `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `litestar-org/litestar` | `pyproject.toml` L8 `name = "litestar"` (no `Framework ::` classifier) | `package-self-identity` | `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `gofiber/fiber` | `go.mod` L1 `module github.com/gofiber/fiber/v3` | `package-self-identity` | `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `labstack/echo` | `go.mod` L1 `module github.com/labstack/echo/v5` | `package-self-identity` | `package_self_identity_not_mapped`, `unsupported_framework_mapping` |
+| `codecentric/spring-boot-admin` | `pom.xml` L50 `<spring-boot.version>4.2.1</spring-boot.version>`; L97 server module; L99 UI module | `workspace-declaration` | `unsupported_manifest_format`, `unsupported_framework_mapping`, `mixed_language_repository_composition` (NOT labeled a primary-language bug without independent language-count ground truth) |
 
 ---
 
-## 9. Ranked Implementation Backlog
+## 6. Exact Current Implementation Inventory (Unchanged)
 
-| Priority | Ecosystem | Framework(s) | Current Capability | Evidence | Severity | FP Risk | Complexity | Proposed Fix | Regression Tests |
-| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | JS/TS & Python | Role classification | Merges dev/peer/optional/groups | Confirmed in `languages.ts` | High | Medium-High | Low | Preserve `dependencyRole` (`runtime`/`dev`/`peer`/`optional`) on `FrameworkIndicator` | Dev-only & peer-only fixtures |
-| 2 | Go | Gin, Fiber, Echo | `go.mod` already parsed | `gin-gonic/examples`, `gofiber/fiber`, `labstack/echo` | High | Low | Low | Map module prefixes in `languages.ts` from parsed `go.mod` | Go consumer & `cobra` negative |
-| 3 | PHP | Laravel, Symfony, Slim | `composer.json` allowlisted (existence-only) | `laravel/laravel`, `slimphp/Slim-Skeleton` | High | Low | Low | Parse `composer.json` JSON (`require`/`require-dev`) + map packages + `composer.lock` | Laravel, Slim, Guzzle fixtures |
-| 4 | Python | Starlette, Sanic, Litestar | `pyproject.toml` already parsed | `fastapi/fastapi` (`starlette`), `litestar-org/litestar` | Medium | Low | Low | Extend `PYTHON_FRAMEWORK_DEPS` & classifiers | FastAPI+Starlette, Requests negative |
-| 5 | JS/TS | NestJS, Fastify | `package.json` already parsed | `nestjs/nest`, `fastify/fastify` | Medium | Low | Low | Extend `JS_FRAMEWORK_DEPS` (`@nestjs/core`, `fastify`) | NestJS, Fastify, `is` negative |
-| 6 | Rust | Axum, Actix Web, Rocket | `Cargo.toml` parsed (excl. workspace deps) | `actix/actix-web`, `tokio-rs/axum` | Medium | Low | Medium | Read `[workspace.dependencies]` + map crates | Actix, Axum, Ripgrep fixtures |
-| 7 | Java | Spring Boot, Quarkus, Micronaut | `pom.xml` existence-only | `spring-petclinic`, `spring-boot-admin` | High | Medium | High | Safe bounded XML element check for `<artifactId>` / `<parent>` without heavy XML dep | Petclinic, Gson fixtures |
-| 8 | Ruby | Rails, Sinatra, Hanami | `Gemfile` existence-only | `rails/rails`, `sinatra/sinatra` | Medium | Medium | High | Bounded `gem "..."` line scanner + `Gemfile.lock` recognition | Rails, Sinatra, RuboCop fixtures |
+- **`src/analyzers/languages.ts`:** `JS_FRAMEWORK_DEPS` (`next`, `react`, `vue`, `@angular/core`, `express`) merges `dependencies`, `devDependencies`, `peerDependencies`, and `optionalDependencies` without role distinction. `PYTHON_FRAMEWORK_DEPS` / `PYTHON_FRAMEWORK_CLASSIFIERS` (`fastapi`, `django`, `flask`) merge `project.dependencies`, `tool.poetry.dependencies`, and all `tool.poetry.group.*.dependencies`.
+- **`src/analyzers/dependencies.ts`:** Root-only (`e.depth === 1`); parses `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml` (excl. `[workspace.dependencies]`), `go.mod`; existence-only for `composer.json`, `Gemfile`, `pom.xml`, `build.gradle*`, `deno.json*`.
 
 ---
 
-## 10. Recommended P32.1 Scope
+## 7. Recommended P32.1 Scope (Zero New Dependencies)
 
-Keep P32.1 tightly focused on **zero-new-dependency, high-confidence wins reusing existing safe parsers**:
-1. Add `dependencyRole` provenance to JS/TS & Python `FrameworkIndicator` so `devDependencies` / `peerDependencies` / Poetry non-runtime groups are explicitly tagged.
-2. Add **Go** framework mappings (`Gin`, `Fiber`, `Echo`) from already-parsed `go.mod`.
+1. Preserve `dependencyRole` (`runtime` / `dev` / `peer` / `optional` / `group`) on `FrameworkIndicator`.
+2. Add **Go** framework mappings (`Gin`, `Fiber`, `Echo`) from already-parsed `go.mod` (`require` dependencies separate from `module` self-identity).
 3. Add **PHP** `composer.json` JSON parsing (`require` / `require-dev`), `composer.lock` recognition, and `Laravel` / `Symfony` / `Slim` indicator mappings.
-4. Extend **Python** (`Starlette`, `Sanic`, `Litestar`) and **JS/TS** (`NestJS`, `Fastify`) indicator lists.
-
-Defer Java XML parsing, Ruby `Gemfile` parsing, and full monorepo nested-manifest discovery to subsequent milestones.
+4. Extend **Python** (`Starlette`, `Sanic`, `Litestar`) and **JS/TS** (`NestJS`, `Fastify`) indicator lists with explicit consumer vs self-identity semantics.
 
 ---
 
-## 11. Methodology & Limitations
+## 8. Remaining Evidence Limitations
 
-- Audit corpus is separate from `benchmarks/p30-gold-benchmark.json` (zero P30 artifacts modified).
-- Ground truth was verified from pinned manifest files via GitHub Contents API, not README prose.
-- Several candidates (`tokio-rs/axum`, `actix/actix-web`, `rails/rails`, `sinatra/sinatra`, `nestjs/nest`, `fastify/fastify`, `pallets/flask`, `fastapi/fastapi`, `litestar-org/litestar`) are **framework repositories themselves** (`positive-self`), not downstream consumer apps — noted explicitly in `sampleRole`.
-- No scanner detection rules or security limits were modified during P32.0.
+- Go (`Fiber`, `Echo`), Rust (`Axum`, `Actix Web`), and Ruby (`Rails`, `Sinatra`) lack downstream consumer-app positives in this corpus (they are currently represented by `package-self-identity` / `workspace-declaration` repos).
+- `codecentric/spring-boot-admin` observed `primaryLanguage: TypeScript` is a mixed-language composition observation — independent file-count ground truth was **not** established.
+- `encode/starlette` could not be inspected at a pinned SHA because GitHub returned HTTP `301`, rejected by Pathway's strict redirect guard.
+- No scanner detection rules, dashboard files, or P30 historical artifacts were modified.

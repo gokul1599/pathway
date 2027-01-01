@@ -1,31 +1,134 @@
 {
-  "corpusVersion": "1.0.0",
-  "auditMilestone": "P32.0",
-  "generatedAt": "2026-12-31T20:58:38.000Z",
+  "corpusVersion": "1.1.0",
+  "auditMilestone": "P32.0.1",
+  "generatedAt": "2027-01-01T11:55:00.000Z",
   "scannerBaseCommit": "ccaf8e952e6f00e8122224acbab271f75f52f8ae",
-  "description": "Independent P32.0 real-world detection coverage audit corpus covering 7 ecosystems (Go, Rust, Java, PHP, Ruby, JavaScript/TypeScript, Python). Separate from the P30 gold benchmark. All complete-scan entries use immutable 40-character commit SHAs and independently verified manifest declarations.",
+  "description": "P32.0.1 real-world detection coverage audit corpus across 7 ecosystems (Go, Rust, Java, PHP, Ruby, JavaScript/TypeScript, Python). Separates evidence categories (dependency-consumer, package-self-identity, framework-classifier, workspace-declaration, negative-control) and reconciles the full candidate funnel programmatically. Separate from the P30 gold benchmark.",
+  "evidenceCategories": {
+    "dependency-consumer": "Downstream application/library declares a framework in its dependency manifest.",
+    "package-self-identity": "Repository identifies itself as the framework package/module (package.json name, pyproject.toml name, go.mod module path, .gemspec name, or member Cargo.toml name).",
+    "framework-classifier": "Framework evidence from package metadata classifiers (e.g., PEP 621 Framework :: *).",
+    "workspace-declaration": "Framework evidence declared in workspace-level metadata ([workspace] members or [workspace.dependencies]).",
+    "negative-control": "Complete scan confirming absence of target frameworks in supported manifest scope."
+  },
+  "candidateFunnel": {
+    "initialProbedCandidates": 27,
+    "initialProbeOutcomes": {
+      "complete": 25,
+      "incomplete": 1,
+      "blocked": 1
+    },
+    "replacementsAdded": 2,
+    "totalUniqueCandidatesEvaluated": 29,
+    "finalDisposition": {
+      "selectedCompleteCorpus": 24,
+      "rejectedCompleteCandidates": 3,
+      "incompleteScans": 1,
+      "blockedScans": 1
+    }
+  },
+  "rejectedCandidates": [
+    {
+      "repo": "sidekiq/sidekiq",
+      "sha": "db3a06ee152973b885abeac2c5d8045e3d12c58c",
+      "ecosystem": "ruby",
+      "status": "REJECTED_COMPLETE",
+      "reason": "Gemfile declares Rails-related gems (L16: actionmailer, L17: actionpack, L18: activejob, L19: activerecord, L20: railties, L22: activerecord-jdbcsqlite3-adapter), making it unsuitable as a clean Ruby negative control.",
+      "replacement": "rubocop/rubocop"
+    },
+    {
+      "repo": "gofiber/template",
+      "sha": "f0b52beb98466f582f0ffdd26827cc2fab5abe65",
+      "ecosystem": "go",
+      "status": "REJECTED_COMPLETE",
+      "reason": "Root go.mod did not declare github.com/gofiber/fiber as a direct dependency (template adapter repository).",
+      "replacement": "gofiber/fiber"
+    },
+    {
+      "repo": "nuxt/starter",
+      "sha": "b43860bcd9af781658501b2a57d27c2e2fd9e5a6",
+      "ecosystem": "js-ts",
+      "status": "REJECTED_COMPLETE",
+      "reason": "Complete scan reported no root manifest (manifests=[]), so it did not provide root package.json dependency evidence for Nuxt.",
+      "replacement": null
+    }
+  ],
   "excludedIncompleteOrBlocked": [
     {
       "repo": "withastro/astro",
       "sha": "ee58ec5b8c4f2761db367baa0193f1e0be33b31f",
       "ecosystem": "js-ts",
       "status": "INCOMPLETE_SCAN",
-      "reason": "max_tree_entries (stopped at 10,000 entries under default safety limits; excluded from complete-scan accuracy counts)"
+      "reason": "max_tree_entries (stopped at 10,000 entries under default safety limits; excluded from complete-scan metrics)"
     },
     {
       "repo": "encode/starlette",
       "sha": null,
       "ecosystem": "python",
       "status": "BLOCKED",
-      "reason": "HTTP 301 redirect rejected by strict redirect guard (excluded from complete-scan accuracy counts)"
+      "reason": "HTTP 301 redirect rejected by strict redirect guard (excluded from complete-scan metrics)"
     }
   ],
+  "metricsByCategory": {
+    "dependencyConsumerPositives": {
+      "instances": 7,
+      "detected": 2,
+      "missed": 5,
+      "repos": [
+        "gin-gonic/examples (Gin - missed)",
+        "spring-projects/spring-petclinic (Spring Boot - missed)",
+        "laravel/laravel (Laravel - missed)",
+        "slimphp/Slim-Skeleton (Slim - missed)",
+        "vercel/commerce (Next.js + React - detected; 2/2 frameworks)",
+        "fastapi/fastapi (Starlette runtime dep L45 - missed)"
+      ],
+      "note": "Counted by distinct repo+framework consumer claim: vercel/commerce (Next.js, React = 2 TP), fastapi/fastapi (Starlette = 1 FN), gin-gonic/examples (Gin = 1 FN), spring-petclinic (Spring Boot = 1 FN), laravel/laravel (Laravel = 1 FN), Slim-Skeleton (Slim = 1 FN). codecentric/spring-boot-admin is categorized under workspace-declaration (parent-property version declaration rather than direct starter dep)."
+    },
+    "packageSelfIdentityPositives": {
+      "repos": 9,
+      "detected": 0,
+      "missed": 9,
+      "list": [
+        "gofiber/fiber",
+        "labstack/echo",
+        "tokio-rs/axum",
+        "actix/actix-web",
+        "rails/rails",
+        "sinatra/sinatra",
+        "nestjs/nest",
+        "fastify/fastify",
+        "litestar-org/litestar"
+      ]
+    },
+    "frameworkClassifierPositives": {
+      "repos": 2,
+      "detected": 2,
+      "missed": 0,
+      "list": [
+        "pallets/flask (Framework :: Flask)",
+        "fastapi/fastapi (Framework :: FastAPI)"
+      ]
+    },
+    "negativeControls": {
+      "repos": 7,
+      "confirmedFalsePositives": 0,
+      "list": [
+        "spf13/cobra",
+        "BurntSushi/ripgrep",
+        "google/gson",
+        "guzzle/guzzle",
+        "rubocop/rubocop",
+        "sindresorhus/is",
+        "psf/requests"
+      ]
+    }
+  },
   "repositories": [
     {
       "repo": "gin-gonic/examples",
       "sha": "e50e4d2b0b18aca94cfe049cceb91e17f3dca264",
       "ecosystem": "go",
-      "sampleRole": "positive",
+      "evidenceCategory": "dependency-consumer",
       "complete": true,
       "treeEntries": 209,
       "primaryLanguageObserved": "Go",
@@ -35,14 +138,14 @@
       "expectedFramework": "Gin",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
+      "rootCauses": ["unsupported_framework_mapping"],
       "notes": "go.mod is already parsed by dependenciesAnalyzer; languagesAnalyzer has zero Go framework mappings."
     },
     {
       "repo": "gofiber/fiber",
       "sha": "cac0b9504cb2345b10bbfe0b4673bbdb6ec2e898",
       "ecosystem": "go",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
       "complete": true,
       "treeEntries": 884,
       "primaryLanguageObserved": "Go",
@@ -52,14 +155,14 @@
       "expectedFramework": "Fiber",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "Module identity declares Fiber v3; zero Go framework mappings exist."
+      "rootCauses": ["package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Module-path self-identity, NOT an external require dependency. Kept separate from dependency-consumer metrics."
     },
     {
       "repo": "labstack/echo",
       "sha": "207d69645f7c30977d507021d4cf68d604fdaca1",
       "ecosystem": "go",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
       "complete": true,
       "treeEntries": 174,
       "primaryLanguageObserved": "Go",
@@ -69,14 +172,14 @@
       "expectedFramework": "Echo",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "Module identity declares Echo v5; zero Go framework mappings exist."
+      "rootCauses": ["package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Module-path self-identity, NOT an external require dependency. Kept separate from dependency-consumer metrics."
     },
     {
       "repo": "spf13/cobra",
       "sha": "7e347144575b042e329f09a3d14110197f6d293a",
       "ecosystem": "go",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 76,
       "primaryLanguageObserved": "Go",
@@ -86,48 +189,50 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
+      "rootCauses": [],
       "notes": "CLI library; complete scan confirms no target Go web framework declared."
     },
     {
       "repo": "tokio-rs/axum",
       "sha": "133278535090f868058bdc2969e74d63a00fd161",
       "ecosystem": "rust",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "workspace-declaration",
+      "secondaryEvidenceCategories": ["package-self-identity"],
       "complete": true,
       "treeEntries": 689,
       "primaryLanguageObserved": "Rust",
-      "manifestPath": "Cargo.toml",
-      "declaration": "L1-2: [workspace] members = [\"axum\", \"axum-*\", \"tower-serve\"]",
+      "manifestPath": "Cargo.toml (root) & axum/Cargo.toml (member)",
+      "declaration": "Root L1-2: [workspace] members = [\"axum\", \"axum-*\", \"tower-serve\"]; member axum/Cargo.toml: name = \"axum\" (0.8.9)",
       "dependencyGroup": "workspace-member",
       "expectedFramework": "Axum",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "workspace_discovery_limitation",
-      "notes": "Workspace root only lists members; Pathway neither parses member Cargo.toml files nor maps Rust web frameworks."
+      "rootCauses": ["workspace_discovery_limitation", "unsupported_framework_mapping"],
+      "notes": "Workspace root only lists members; member axum/Cargo.toml confirms package self-identity. Pathway neither parses member Cargo.toml files nor maps Rust frameworks."
     },
     {
       "repo": "actix/actix-web",
       "sha": "abda0a5bf7b0bd49de6bb01a9016584fa11e9876",
       "ecosystem": "rust",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "workspace-declaration",
+      "secondaryEvidenceCategories": ["package-self-identity"],
       "complete": true,
       "treeEntries": 556,
       "primaryLanguageObserved": "Rust",
-      "manifestPath": "Cargo.toml",
-      "declaration": "L23/L43: [workspace.dependencies] actix-web = { path = \"actix-web\" }",
+      "manifestPath": "Cargo.toml (root) & actix-web/Cargo.toml (member)",
+      "declaration": "Root L23/L43: [workspace.dependencies] actix-web = { path = \"actix-web\" }; member actix-web/Cargo.toml: name = \"actix-web\" (4.25.2)",
       "dependencyGroup": "workspace-dependency",
       "expectedFramework": "Actix Web",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "dependenciesAnalyzer parses Cargo.toml via smol-toml, but does not extract [workspace.dependencies] and languagesAnalyzer has zero Rust framework mappings."
+      "rootCauses": ["workspace_dependency_extraction_limitation", "unsupported_framework_mapping"],
+      "notes": "dependenciesAnalyzer parses Cargo.toml via smol-toml but does not extract [workspace.dependencies]; languagesAnalyzer has zero Rust framework mappings."
     },
     {
       "repo": "BurntSushi/ripgrep",
       "sha": "496a9db8afade4e21334133af92fabff15f7cf4e",
       "ecosystem": "rust",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 289,
       "primaryLanguageObserved": "Rust",
@@ -137,14 +242,14 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
+      "rootCauses": [],
       "notes": "CLI search tool; complete scan confirms no target Rust web framework."
     },
     {
       "repo": "spring-projects/spring-petclinic",
       "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
       "ecosystem": "java",
-      "sampleRole": "positive",
+      "evidenceCategory": "dependency-consumer",
       "complete": true,
       "treeEntries": 183,
       "primaryLanguageObserved": "Java",
@@ -154,31 +259,31 @@
       "expectedFramework": "Spring Boot",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_manifest_format",
+      "rootCauses": ["unsupported_manifest_format", "unsupported_framework_mapping"],
       "notes": "pom.xml and build.gradle are existence-only in dependenciesAnalyzer; no XML/Gradle parser or Java framework mappings exist."
     },
     {
       "repo": "codecentric/spring-boot-admin",
       "sha": "c3ec33314606fbe441facfe40a3fde54bbdd1398",
       "ecosystem": "java",
-      "sampleRole": "positive",
+      "evidenceCategory": "workspace-declaration",
       "complete": true,
       "treeEntries": 1932,
       "primaryLanguageObserved": "TypeScript",
       "manifestPath": "pom.xml",
-      "declaration": "L50: <spring-boot.version>4.2.1</spring-boot.version>; L97: <module>spring-boot-admin-server</module>",
+      "declaration": "L50: <spring-boot.version>4.2.1</spring-boot.version>; L97: <module>spring-boot-admin-server</module>; L99: <module>spring-boot-admin-server-ui</module>",
       "dependencyGroup": "parent-property-and-modules",
       "expectedFramework": "Spring Boot",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_manifest_format",
-      "notes": "pom.xml is existence-only AND primaryLanguage skewed to TypeScript due to the embedded UI module (spring-boot-admin-server-ui)."
+      "rootCauses": ["unsupported_manifest_format", "unsupported_framework_mapping", "mixed_language_repository_composition"],
+      "notes": "Multi-module Maven project with embedded TypeScript/Vue UI (spring-boot-admin-server-ui). Observed primaryLanguage TypeScript is noted as a mixed-language composition observation, NOT labeled as a confirmed primary-language error without independently established language-count ground truth."
     },
     {
       "repo": "google/gson",
       "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
       "ecosystem": "java",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 442,
       "primaryLanguageObserved": "Java",
@@ -188,14 +293,14 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
+      "rootCauses": [],
       "notes": "JSON serialization library; complete scan confirms no target Java framework."
     },
     {
       "repo": "laravel/laravel",
       "sha": "dbc48fee6fa52e2fd9bf612db2a4e0861ac25b18",
       "ecosystem": "php",
-      "sampleRole": "positive",
+      "evidenceCategory": "dependency-consumer",
       "complete": true,
       "treeEntries": 100,
       "primaryLanguageObserved": "PHP",
@@ -205,14 +310,14 @@
       "expectedFramework": "Laravel",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_manifest_format",
+      "rootCauses": ["unsupported_manifest_format", "unsupported_framework_mapping"],
       "notes": "composer.json is JSON and already allowlisted, but dependenciesAnalyzer treats it as existence-only with zero PHP framework mappings."
     },
     {
       "repo": "slimphp/Slim-Skeleton",
       "sha": "0ef01549870b3234a3a9f602904a39c3ed73f44c",
       "ecosystem": "php",
-      "sampleRole": "positive",
+      "evidenceCategory": "dependency-consumer",
       "complete": true,
       "treeEntries": 77,
       "primaryLanguageObserved": "PHP",
@@ -222,14 +327,14 @@
       "expectedFramework": "Slim",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_manifest_format",
+      "rootCauses": ["unsupported_manifest_format", "unsupported_framework_mapping"],
       "notes": "Low-complexity JSON parsing opportunity: composer.json is already in ALLOWED_METADATA_FILES."
     },
     {
       "repo": "guzzle/guzzle",
       "sha": "69dc6662a952afe802faaf64798b6c3da5697fda",
       "ecosystem": "php",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 212,
       "primaryLanguageObserved": "PHP",
@@ -239,48 +344,48 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
+      "rootCauses": [],
       "notes": "HTTP client library; clean negative control."
     },
     {
       "repo": "rails/rails",
       "sha": "e89aef87bda76bf5af6e103f788c563a15327beb",
       "ecosystem": "ruby",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
       "complete": true,
       "treeEntries": 6192,
       "primaryLanguageObserved": "Ruby",
-      "manifestPath": "Gemfile",
-      "declaration": "L4: gemspec; L11-22: sprockets-rails, stimulus-rails, turbo-rails, importmap-rails",
-      "dependencyGroup": "runtime-gemfile",
+      "manifestPath": "Gemfile & rails.gemspec",
+      "declaration": "Gemfile L4: gemspec -> rails.gemspec L7: s.name = \"rails\" (summary: Full-stack web application framework.)",
+      "dependencyGroup": "gemspec-self-identity",
       "expectedFramework": "Rails",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_manifest_format",
-      "notes": "Gemfile is existence-only; Ruby DSL parsing and gemspec resolution are not implemented."
+      "rootCauses": ["unsupported_manifest_format", "package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Verified referenced rails.gemspec: establishes package self-identity, NOT a downstream consumer dependency. Supporting gems in Gemfile (sprockets-rails, turbo-rails, etc.) are not treated as framework-identity proof."
     },
     {
       "repo": "sinatra/sinatra",
       "sha": "2e3f79139154b8bfdaad7ad516f35dcb0e70446a",
       "ecosystem": "ruby",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
       "complete": true,
       "treeEntries": 326,
       "primaryLanguageObserved": "Ruby",
-      "manifestPath": "Gemfile",
-      "declaration": "L4: gemspec; L35: gem 'sinatra-contrib', path: 'sinatra-contrib'",
-      "dependencyGroup": "runtime-gemfile",
+      "manifestPath": "Gemfile & sinatra.gemspec",
+      "declaration": "Gemfile L4: gemspec -> sinatra.gemspec L5: Gem::Specification.new 'sinatra', version",
+      "dependencyGroup": "gemspec-self-identity",
       "expectedFramework": "Sinatra",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_manifest_format",
-      "notes": "Gemfile is existence-only; no Ruby framework mappings exist."
+      "rootCauses": ["unsupported_manifest_format", "package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Verified referenced sinatra.gemspec: establishes package self-identity, NOT a downstream consumer dependency."
     },
     {
       "repo": "rubocop/rubocop",
       "sha": "e61592a3cde31cc4f1cbfb6087212805038c4351",
       "ecosystem": "ruby",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 2461,
       "primaryLanguageObserved": "Ruby",
@@ -290,14 +395,14 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
-      "notes": "Selected as clean Ruby negative control after sidekiq/sidekiq was found to list railties/activejob/etc. in its Gemfile."
+      "rootCauses": [],
+      "notes": "Replacement for rejected candidate sidekiq/sidekiq."
     },
     {
       "repo": "vercel/commerce",
       "sha": "f7521d57d29f0eb3d23c1399cf9bb299d61fcd21",
       "ecosystem": "js-ts",
-      "sampleRole": "positive",
+      "evidenceCategory": "dependency-consumer",
       "complete": true,
       "treeEntries": 99,
       "primaryLanguageObserved": "TypeScript",
@@ -307,48 +412,49 @@
       "expectedFramework": "Next.js, React",
       "observedFrameworks": ["Next.js", "React"],
       "outcome": "TP",
-      "rootCause": "none",
-      "notes": "Both Next.js and React accurately detected from runtime dependencies."
+      "rootCauses": [],
+      "notes": "Downstream consumer; both Next.js and React accurately detected from runtime dependencies."
     },
     {
       "repo": "nestjs/nest",
       "sha": "916bf6b4071fd869977e566ea4a78a8410bdd0d8",
       "ecosystem": "js-ts",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
+      "secondaryEvidenceCategories": ["dependency-consumer"],
       "complete": true,
       "treeEntries": 3703,
       "primaryLanguageObserved": "TypeScript",
       "manifestPath": "package.json",
-      "declaration": "L2: \"name\": \"@nestjs/core\"; L68: \"express\": \"5.3.0\" (dependencies)",
-      "dependencyGroup": "runtime",
+      "declaration": "L2: \"name\": \"@nestjs/core\" (self-identity); L68: \"express\": \"5.3.0\" (dependencies); @nestjs/* only in devDependencies",
+      "dependencyGroup": "package-identity-and-runtime",
       "expectedFramework": "NestJS",
       "observedFrameworks": ["Express"],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "Observed Express from runtime dependency express@5.3.0 (valid static indicator, NOT a false positive for dependency presence), while missing NestJS itself because @nestjs/core self-name/package is not mapped."
+      "rootCauses": ["package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Observed Express from actual runtime dependency express@5.3.0 (not a false positive for dependency presence). NestJS itself is package self-identity (@nestjs/core), not a downstream dependency."
     },
     {
       "repo": "fastify/fastify",
       "sha": "cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a",
       "ecosystem": "js-ts",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
       "complete": true,
       "treeEntries": 426,
       "primaryLanguageObserved": "JavaScript",
       "manifestPath": "package.json",
-      "declaration": "L2: \"name\": \"fastify\"",
+      "declaration": "L2: \"name\": \"fastify\" (not listed in dependencies, devDependencies, peerDependencies, or optionalDependencies)",
       "dependencyGroup": "package-identity",
       "expectedFramework": "Fastify",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "package.json is parsed, but fastify is not in JS_FRAMEWORK_DEPS."
+      "rootCauses": ["package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Package self-identity only; separate from consumer dependency detection."
     },
     {
       "repo": "sindresorhus/is",
       "sha": "ebf76d950e570188d1edb44dffdcb659de12e5ae",
       "ecosystem": "js-ts",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 21,
       "primaryLanguageObserved": "TypeScript",
@@ -358,65 +464,66 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
+      "rootCauses": [],
       "notes": "Type-guard utility library; clean negative control."
     },
     {
       "repo": "pallets/flask",
       "sha": "49943b5a94413a530761350f04e896f76e8d620e",
       "ecosystem": "python",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "framework-classifier",
       "complete": true,
       "treeEntries": 286,
       "primaryLanguageObserved": "Python",
       "manifestPath": "pyproject.toml",
-      "declaration": "L12: \"Framework :: Flask\"",
+      "declaration": "L2: name = \"Flask\"; L12: \"Framework :: Flask\"",
       "dependencyGroup": "pep621-classifier",
       "expectedFramework": "Flask",
       "observedFrameworks": ["Flask"],
       "outcome": "TP",
-      "rootCause": "none",
-      "notes": "Accurately detected via PEP 621 classifier."
+      "rootCauses": [],
+      "notes": "Accurately detected via PEP 621 classifier (distinct from downstream runtime dependency detection)."
     },
     {
       "repo": "fastapi/fastapi",
       "sha": "f36b866a78e6593d2d29ea61cf679a543ea81cb7",
       "ecosystem": "python",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "framework-classifier",
+      "secondaryEvidenceCategories": ["dependency-consumer"],
       "complete": true,
       "treeEntries": 3760,
       "primaryLanguageObserved": "Python",
       "manifestPath": "pyproject.toml",
-      "declaration": "L31: \"Framework :: FastAPI\"; L45: \"starlette>=1.6.0\"",
+      "declaration": "L31: \"Framework :: FastAPI\" (classifier); L45: \"starlette>=1.6.0\" (runtime dependency)",
       "dependencyGroup": "pep621-classifier-and-runtime",
       "expectedFramework": "FastAPI, Starlette",
       "observedFrameworks": ["FastAPI"],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "FastAPI detected (TP via classifier); Starlette runtime dependency (L45) missed because PYTHON_FRAMEWORK_DEPS only checks fastapi, django, flask."
+      "rootCauses": ["unsupported_framework_mapping"],
+      "notes": "FastAPI detected via PEP 621 classifier (TP); Starlette runtime dependency L45 missed because PYTHON_FRAMEWORK_DEPS only checks fastapi, django, flask."
     },
     {
       "repo": "litestar-org/litestar",
       "sha": "2e98f107c65bcc592ab5457d45b1affd4fae253d",
       "ecosystem": "python",
-      "sampleRole": "positive-self",
+      "evidenceCategory": "package-self-identity",
       "complete": true,
       "treeEntries": 1901,
       "primaryLanguageObserved": "Python",
       "manifestPath": "pyproject.toml",
-      "declaration": "L8: name = \"litestar\"",
+      "declaration": "L8: name = \"litestar\" (no Framework :: classifier)",
       "dependencyGroup": "package-identity",
       "expectedFramework": "Litestar",
       "observedFrameworks": [],
       "outcome": "FN",
-      "rootCause": "unsupported_framework_mapping",
-      "notes": "pyproject.toml is parsed via smol-toml, but litestar is not in PYTHON_FRAMEWORK_DEPS."
+      "rootCauses": ["package_self_identity_not_mapped", "unsupported_framework_mapping"],
+      "notes": "Package self-identity only; no Framework :: classifier present in pyproject.toml."
     },
     {
       "repo": "psf/requests",
       "sha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea",
       "ecosystem": "python",
-      "sampleRole": "negative",
+      "evidenceCategory": "negative-control",
       "complete": true,
       "treeEntries": 144,
       "primaryLanguageObserved": "Python",
@@ -426,7 +533,7 @@
       "expectedFramework": null,
       "observedFrameworks": [],
       "outcome": "TN",
-      "rootCause": "none",
+      "rootCauses": [],
       "notes": "HTTP client library; clean negative control."
     }
   ]
