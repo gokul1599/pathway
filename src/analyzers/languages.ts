@@ -8,6 +8,7 @@ import {
   parseGemfile,
   parseGemspecIdentity,
   parsePomXml,
+  parsePythonSetupIdentity,
 } from './parsers.js';
 
 export interface LanguageStat {
@@ -171,6 +172,7 @@ const PYTHON_FRAMEWORK_DEPS: readonly { readonly dep: string; readonly name: str
 
 const PYTHON_FRAMEWORK_IDENTITIES: readonly { readonly pkgName: string; readonly name: string }[] = [
   { pkgName: 'litestar', name: 'Litestar' },
+  { pkgName: 'sanic', name: 'Sanic' },
 ];
 
 const PYTHON_FRAMEWORK_CLASSIFIERS: readonly { readonly classifier: string; readonly name: string }[] = [
@@ -628,6 +630,29 @@ export const languagesAnalyzer: Analyzer = {
       }
     }
 
+    // 2b. Python (root setup.py literal package identity)
+    const rootSetupPy = filesByLowerPath.get('setup.py');
+    if (rootSetupPy !== undefined) {
+      try {
+        const text = await readContextText(context, rootSetupPy);
+        const setupName = parsePythonSetupIdentity(text);
+        if (setupName !== undefined) {
+          for (const candidate of PYTHON_FRAMEWORK_IDENTITIES) {
+            if (setupName === candidate.pkgName) {
+              addFramework({
+                name: candidate.name,
+                source: rootSetupPy,
+                evidence: `Literal package identity declared in ${rootSetupPy} (${setupName})`,
+                evidenceType: 'package-identity',
+              });
+            }
+          }
+        }
+      } catch {
+        // Malformed or unreadable setup.py is ignored safely.
+      }
+    }
+
     // 3. Python (requirements.txt)
     const rootRequirements = filesByLowerPath.get('requirements.txt');
     if (rootRequirements !== undefined) {
@@ -874,25 +899,19 @@ export const languagesAnalyzer: Analyzer = {
               )
               .map((e) => e.relativePath);
 
-            const matchedMembers = nestedCargoFiles.filter((relPath) => {
-              const dirPath = path.posix.dirname(relPath);
-              if (!isSafeCargoMemberPath(dirPath)) return false;
-              return memberPatterns.some((pat) => matchesCargoWorkspacePattern(dirPath, pat));
-            });
+            const matchedMembers = nestedCargoFiles
+              .filter((relPath) => {
+                const dirPath = path.posix.dirname(relPath);
+                if (!isSafeCargoMemberPath(dirPath)) return false;
+                return memberPatterns.some((pat) => matchesCargoWorkspacePattern(dirPath, pat));
+              })
+              .sort((a, b) => a.localeCompare(b));
 
-            // Only inspect workspace member manifests whose directory name matches a known framework crate
-            // to stay conservatively bounded within remote metadata limits.
-            for (const memberCargoPath of matchedMembers) {
-              const memberBase = path.posix.basename(path.posix.dirname(memberCargoPath)).toLowerCase();
-              const matchingCandidate = RUST_FRAMEWORK_CRATES.find((c) => c.crate === memberBase);
-              if (matchingCandidate === undefined) continue;
-
-              addFramework({
-                name: matchingCandidate.name,
-                source: rootCargoToml,
-                evidence: `Cargo workspace member "${path.posix.dirname(memberCargoPath)}" declared in ${rootCargoToml}`,
-                evidenceType: 'workspace-dependency',
-              });
+            // Conservatively cap workspace member manifest reads so remote metadata limits are respected.
+            const MAX_WORKSPACE_MEMBER_MANIFESTS = 25;
+            for (const memberCargoPath of matchedMembers.slice(0, MAX_WORKSPACE_MEMBER_MANIFESTS)) {
+              const memberDir = path.posix.dirname(memberCargoPath);
+              const memberBase = path.posix.basename(memberDir).toLowerCase();
 
               try {
                 const memberText = await readContextText(context, memberCargoPath);
@@ -901,17 +920,26 @@ export const languagesAnalyzer: Analyzer = {
                   const memberPkg = isRecord(memberParsed['package']) ? memberParsed['package'] : undefined;
                   if (memberPkg !== undefined && typeof memberPkg['name'] === 'string') {
                     const mName = memberPkg['name'].trim().toLowerCase();
-                    if (mName === matchingCandidate.crate) {
+                    const matchingCandidate = RUST_FRAMEWORK_CRATES.find((c) => c.crate === mName);
+                    if (matchingCandidate !== undefined) {
                       addFramework({
                         name: matchingCandidate.name,
                         source: memberCargoPath,
                         evidence: `Package identity declared in ${memberCargoPath} (${memberPkg['name'].trim()})`,
                         evidenceType: 'package-identity',
                       });
+                      if (memberBase === matchingCandidate.crate) {
+                        addFramework({
+                          name: matchingCandidate.name,
+                          source: rootCargoToml,
+                          evidence: `Cargo workspace member "${memberDir}" declared in ${rootCargoToml}`,
+                          evidenceType: 'workspace-dependency',
+                        });
+                        addCargoDeps(memberParsed['dependencies'], memberCargoPath, 'runtime', 'dependency');
+                        addCargoDeps(memberParsed['dev-dependencies'], memberCargoPath, 'dev', 'dependency');
+                      }
                     }
                   }
-                  addCargoDeps(memberParsed['dependencies'], memberCargoPath, 'runtime', 'dependency');
-                  addCargoDeps(memberParsed['dev-dependencies'], memberCargoPath, 'dev', 'dependency');
                 }
               } catch {
                 // Unreadable or malformed member manifest is ignored safely.

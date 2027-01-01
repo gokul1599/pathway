@@ -5,7 +5,7 @@ import {
   ScanLimitExceededError,
 } from '../core/errors.js';
 import type { FileEntry, ScanLimitation } from '../core/types.js';
-import { isAllowedMetadataFile, isSensitiveFile } from '../fs/guard.js';
+import { isAllowedMetadataPath, isSensitiveFile } from '../fs/guard.js';
 import type { GitHubApiClient } from './client.js';
 import type { RemoteScanLimits } from './types.js';
 
@@ -89,7 +89,7 @@ export function createRemoteMetadataReader(
         );
       }
 
-      if (!isAllowedMetadataFile(fileName)) {
+      if (!isAllowedMetadataPath(normalized)) {
         throw new PathwayError(
           'DISALLOWED_FILE',
           `Remote file is not in the metadata allowlist: ${fileName}`,

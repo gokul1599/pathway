@@ -8,22 +8,26 @@ on:
       - 'benchmarks/p32-detection-coverage-corpus.json'
       - 'benchmarks/p32-2-package-manager-benchmark.json'
       - 'benchmarks/p33-holdout-*.json'
+      - 'benchmarks/p35-holdout-*.json'
       - 'scripts/run-accuracy-benchmark.mjs'
       - 'scripts/run-p32-1-framework-evaluation.mjs'
       - 'scripts/run-p33-holdout-evaluation.mjs'
       - 'src/github/**'
       - 'src/analyzers/**'
+      - 'src/fs/**'
   pull_request:
     paths:
       - 'benchmarks/p30-gold-benchmark.json'
       - 'benchmarks/p32-detection-coverage-corpus.json'
       - 'benchmarks/p32-2-package-manager-benchmark.json'
       - 'benchmarks/p33-holdout-*.json'
+      - 'benchmarks/p35-holdout-*.json'
       - 'scripts/run-accuracy-benchmark.mjs'
       - 'scripts/run-p32-1-framework-evaluation.mjs'
       - 'scripts/run-p33-holdout-evaluation.mjs'
       - 'src/github/**'
       - 'src/analyzers/**'
+      - 'src/fs/**'
 
 permissions:
   contents: read
@@ -132,8 +136,8 @@ jobs:
             p32-2-package-manager-report.md
           retention-days: 14
 
-  p33-holdout-evaluation:
-    name: P33 independent holdout evaluation
+  p35-holdout-remediation-evaluation:
+    name: P35 post-remediation holdout evaluation
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -148,20 +152,23 @@ jobs:
       - name: Install dependencies and build
         run: npm ci && npm run build
 
-      - name: Run P33 independent holdout evaluation lane
+      - name: Run P35 post-remediation holdout evaluation lane (P33 v1.0.0 baseline preserved)
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node scripts/run-p33-holdout-evaluation.mjs \
-            --json-out p33-holdout-results.json \
-            --md-out p33-holdout-report.md
+            --corpus benchmarks/p33-holdout-corpus.json \
+            --expected benchmarks/p35-holdout-expected-evidence.json \
+            --known-gaps benchmarks/p35-holdout-known-gaps.json \
+            --json-out p35-known-gap-remediation-results.json \
+            --md-out p35-known-gap-remediation-report.md
 
-      - name: Upload P33 independent holdout artifacts
+      - name: Upload P35 post-remediation holdout artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: p33-holdout-results
+          name: p35-known-gap-remediation-results
           path: |
-            p33-holdout-results.json
-            p33-holdout-report.md
+            p35-known-gap-remediation-results.json
+            p35-known-gap-remediation-report.md
           retention-days: 14

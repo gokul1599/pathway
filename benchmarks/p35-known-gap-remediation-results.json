@@ -1,0 +1,1128 @@
+{
+  "provenance": {
+    "resultsVersion": "1.0.0",
+    "corpusVersion": "1.0.0",
+    "repositoryHeadRevision": "1b068a9c2888c2c4bb54c3d4ef0b8ad67c9c91fd",
+    "scannerImplementationRevision": "5d7d757fdaa62cc929d0b21df5040d748a009161",
+    "evaluationRunnerRevision": "e82bfdb289310ae621c6ac5de52aa16ea251316c",
+    "runTimestamp": "2027-01-01T19:16:27.419Z"
+  },
+  "milestone": "P33",
+  "candidateFunnel": {
+    "initialCandidatesProbed": 52,
+    "completeScansVerified": 45,
+    "blockedByStrictRedirect": 5,
+    "blockedByResponseSizeCap": 1,
+    "incompleteMaxTreeEntries": 1,
+    "selectedHoldoutRepositories": 35,
+    "excludedReasons": [
+      "encode/uvicorn, pallets/flask-sqlalchemy, jazzband/django-debug-toolbar, square/okhttp, vlucas/phpdotenv: HTTP 301 redirect rejected by strict redirect guard",
+      "apache/maven: exceeds 5 MB response-size cap",
+      "checkstyle/checkstyle: incomplete scan (max_tree_entries at 10,000 cap)",
+      "gofiber/contrib, spring-guides/gs-rest-service, spring-guides/gs-spring-boot, minitest/minitest, sinatra/rack-protection: no root manifest or minimal tree",
+      "ajv-validator/ajv, sqlalchemy/sqlalchemy, pydantic/pydantic, ruby/rdoc: held back to maintain exact 5-per-ecosystem balance"
+    ]
+  },
+  "summary": {
+    "totalEvaluated": 35,
+    "completeScans": 35,
+    "incompleteScans": 0,
+    "scanErrors": 0,
+    "evidenceMismatches": 0,
+    "totalExpected": 16,
+    "totalDetected": 16,
+    "totalKnownGaps": 0,
+    "evidenceRegressionStatus": "PASS",
+    "detectionCoverageStatus": "IMPLEMENTED",
+    "passed": true
+  },
+  "roleCounts": {
+    "runtime": 3,
+    "dev": 4,
+    "peer": 3,
+    "optional": 0,
+    "group": 0,
+    "unclassified": 2,
+    "package-identity": 4,
+    "pep621-classifier": 0,
+    "workspace-dependency": 0
+  },
+  "metricsByCategory": {
+    "dependency-consumer": {
+      "primaryCategoryRepos": 9,
+      "supportingRepoCount": 9,
+      "supportingRepos": [
+        "gin-contrib/cors",
+        "gin-contrib/zap",
+        "livewire/livewire",
+        "pmndrs/zustand",
+        "shadcn-ui/taxonomy",
+        "sindresorhus/ky",
+        "spring-projects/spring-data-examples",
+        "symfony/demo",
+        "vercel/swr"
+      ],
+      "expectedImplemented": 12,
+      "knownGaps": 0,
+      "expectedTotal": 12,
+      "detected": 12,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": 100,
+      "recallImplementedPct": 100,
+      "recallTotalPct": 100,
+      "coverageStatus": "IMPLEMENTED"
+    },
+    "package-self-identity": {
+      "primaryCategoryRepos": 3,
+      "supportingRepoCount": 4,
+      "supportingRepos": [
+        "hanami/hanami",
+        "rwf2/Rocket",
+        "sanic-org/sanic",
+        "slimphp/Slim"
+      ],
+      "expectedImplemented": 4,
+      "knownGaps": 0,
+      "expectedTotal": 4,
+      "detected": 4,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": 100,
+      "recallImplementedPct": 100,
+      "recallTotalPct": 100,
+      "coverageStatus": "IMPLEMENTED"
+    },
+    "framework-classifier": {
+      "primaryCategoryRepos": 0,
+      "supportingRepoCount": 0,
+      "supportingRepos": [],
+      "expectedImplemented": 0,
+      "knownGaps": 0,
+      "expectedTotal": 0,
+      "detected": 0,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": null,
+      "recallImplementedPct": null,
+      "recallTotalPct": null,
+      "coverageStatus": "INSUFFICIENT_EVIDENCE"
+    },
+    "workspace-declaration": {
+      "primaryCategoryRepos": 1,
+      "supportingRepoCount": 1,
+      "supportingRepos": [
+        "rwf2/Rocket"
+      ],
+      "expectedImplemented": 0,
+      "knownGaps": 0,
+      "expectedTotal": 0,
+      "detected": 0,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": null,
+      "recallImplementedPct": null,
+      "recallTotalPct": null,
+      "coverageStatus": "NOT_APPLICABLE"
+    },
+    "negative-control": {
+      "primaryCategoryRepos": 22,
+      "supportingRepoCount": 22,
+      "supportingRepos": [
+        "actix/actix-extras",
+        "briannesbitt/Carbon",
+        "celery/celery",
+        "chalk/chalk",
+        "dtolnay/anyhow",
+        "faker-ruby/faker",
+        "FasterXML/jackson-core",
+        "google/error-prone",
+        "joho/godotenv",
+        "junit-team/junit-framework",
+        "pallets/click",
+        "pallets/werkzeug",
+        "puma/puma",
+        "pytest-dev/pytest",
+        "qos-ch/slf4j",
+        "rack/rack",
+        "Seldaek/monolog",
+        "sirupsen/logrus",
+        "stretchr/testify",
+        "thoughtbot/factory_bot",
+        "tokio-rs/mini-redis",
+        "tower-rs/tower"
+      ],
+      "expectedImplemented": 0,
+      "knownGaps": 0,
+      "expectedTotal": 0,
+      "detected": 0,
+      "missedImplemented": 0,
+      "unexpected": 0,
+      "falsePositives": 0,
+      "totalMissed": 0,
+      "precisionPct": null,
+      "recallImplementedPct": null,
+      "recallTotalPct": null,
+      "coverageStatus": "IMPLEMENTED"
+    }
+  },
+  "repositories": [
+    {
+      "repo": "vercel/swr",
+      "sha": "8148ef012fd5b317d1e8ec2da4b2ca0673f63c0f",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 501,
+      "packageManagers": [
+        "pnpm"
+      ],
+      "lockfiles": [
+        "pnpm-lock.yaml"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "React",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "dev",
+          "evidence": "Listed in package.json devDependencies (react)"
+        },
+        {
+          "name": "React",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "peer",
+          "evidence": "Listed in package.json peerDependencies (react)"
+        }
+      ],
+      "expectedEvidenceCount": 2,
+      "matchedCount": 2,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "pmndrs/zustand",
+      "sha": "6fd8b3920fcfeab8d3b977db40e548ff66e5264b",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 123,
+      "packageManagers": [
+        "pnpm"
+      ],
+      "lockfiles": [
+        "pnpm-lock.yaml"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "React",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "dev",
+          "evidence": "Listed in package.json devDependencies (react)"
+        },
+        {
+          "name": "React",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "peer",
+          "evidence": "Listed in package.json peerDependencies (react)"
+        }
+      ],
+      "expectedEvidenceCount": 2,
+      "matchedCount": 2,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "shadcn-ui/taxonomy",
+      "sha": "298a8857c7128a0d121e7f699dfd729f23b3966d",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 249,
+      "packageManagers": [
+        "pnpm"
+      ],
+      "lockfiles": [
+        "pnpm-lock.yaml"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Next.js",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in package.json dependencies (next)"
+        },
+        {
+          "name": "React",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in package.json dependencies (react)"
+        }
+      ],
+      "expectedEvidenceCount": 2,
+      "matchedCount": 2,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 126,
+      "packageManagers": [
+        "npm (inferred)"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Express",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "dev",
+          "evidence": "Listed in package.json devDependencies (express)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "chalk/chalk",
+      "sha": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 34,
+      "packageManagers": [
+        "npm (inferred)"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "sanic-org/sanic",
+      "sha": "5ffc7b3710838eaf016d2f9612a86a08626915e5",
+      "ecosystem": "python",
+      "evidenceCategory": "package-self-identity",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 791,
+      "packageManagers": [
+        "pip"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Sanic",
+          "source": "setup.py",
+          "evidenceType": "package-identity",
+          "evidence": "Literal package identity declared in setup.py (sanic)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "pallets/werkzeug",
+      "sha": "8c997aa1b7b7ebdf837be46896f26e1ac5d57ef9",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 352,
+      "packageManagers": [
+        "uv"
+      ],
+      "lockfiles": [
+        "uv.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "pytest-dev/pytest",
+      "sha": "38878cdfb9bc8b4a0a7a46eca42c1f1f50044d0f",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 812,
+      "packageManagers": [
+        "uv"
+      ],
+      "lockfiles": [
+        "uv.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "celery/celery",
+      "sha": "a81ddb86eb84ee395cc776ee18caa4b226ffcfc5",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 976,
+      "packageManagers": [
+        "pip"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "pallets/click",
+      "sha": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 275,
+      "packageManagers": [
+        "uv"
+      ],
+      "lockfiles": [
+        "uv.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "gin-contrib/cors",
+      "sha": "088e8890fdfa76fa1bdfddfea2e85535defb4ccb",
+      "ecosystem": "go",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 23,
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Gin",
+          "source": "go.mod",
+          "evidenceType": "dependency",
+          "dependencyRole": "unclassified",
+          "evidence": "Listed in go.mod require (github.com/gin-gonic/gin v1.13.0)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "gin-contrib/zap",
+      "sha": "29c7fb29ba6b35ed1cbb1cd2e02b1fa287eb9a33",
+      "ecosystem": "go",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 28,
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Gin",
+          "source": "go.mod",
+          "evidenceType": "dependency",
+          "dependencyRole": "unclassified",
+          "evidence": "Listed in go.mod require (github.com/gin-gonic/gin v1.13.0)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "stretchr/testify",
+      "sha": "87a7b9d57689f6579db2da795ab8deeab29cb724",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 110,
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "joho/godotenv",
+      "sha": "97a2850142438b3c357c1d3439e325181afdcc1d",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 19,
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "sirupsen/logrus",
+      "sha": "c9f0e7dd348b5bab3a43fa31c3d5076a7978e345",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 77,
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "rwf2/Rocket",
+      "sha": "0ca096f705d60082593a3e9b035d8c2a92595ca0",
+      "ecosystem": "rust",
+      "evidenceCategory": "workspace-declaration",
+      "secondaryEvidenceCategories": [
+        "package-self-identity"
+      ],
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 881,
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Rocket",
+          "source": "core/lib/Cargo.toml",
+          "evidenceType": "package-identity",
+          "evidence": "Package identity declared in core/lib/Cargo.toml (rocket)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "actix/actix-extras",
+      "sha": "22fa9656fb52b26e3c2b7cef6dc501f8029cf17a",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 267,
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [
+        "Cargo.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "tower-rs/tower",
+      "sha": "52469796236bc95ccd9c2e7a4f4f16e9b33dcae1",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 214,
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "dtolnay/anyhow",
+      "sha": "afa14354e1a6647c554e766c80c212d8c4448006",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 62,
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "tokio-rs/mini-redis",
+      "sha": "3d93b42bc363220f85af4fc9e1bebd35b588a4a3",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 42,
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [
+        "Cargo.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "spring-projects/spring-data-examples",
+      "sha": "7747029e6157cb780862826b6ae87c88d7a4df3c",
+      "ecosystem": "java",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 8389,
+      "packageManagers": [
+        "Maven"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Spring Boot",
+          "source": "pom.xml",
+          "evidenceType": "dependency",
+          "dependencyRole": "peer",
+          "evidence": "Listed in pom.xml dependencies (org.springframework.boot:spring-boot-devtools, scope=provided)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "FasterXML/jackson-core",
+      "sha": "55f7daf20c7be409079d014f5daa34e0ce9811a6",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 583,
+      "packageManagers": [
+        "Maven"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "qos-ch/slf4j",
+      "sha": "69d28be9fba7a9c0072dfbac8cbee8e40bb965d5",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 642,
+      "packageManagers": [
+        "Maven"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "google/error-prone",
+      "sha": "bce2dade0369c29281adf60ad5d54ab4c26996fa",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 2824,
+      "packageManagers": [
+        "Maven"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "junit-team/junit-framework",
+      "sha": "1f89cc3c71ac1210980585e37573517d7a930fd4",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 3280,
+      "packageManagers": [],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "symfony/demo",
+      "sha": "2057831c670e25acfd093d3bf07ed4646f0f37fd",
+      "ecosystem": "php",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 298,
+      "packageManagers": [
+        "Composer"
+      ],
+      "lockfiles": [
+        "composer.lock"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Symfony",
+          "source": "composer.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in composer.json require (symfony/framework-bundle)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "slimphp/Slim",
+      "sha": "ac00f5b242be32668e39e11c72cf301b97bec331",
+      "ecosystem": "php",
+      "evidenceCategory": "package-self-identity",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 169,
+      "packageManagers": [
+        "Composer"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Slim",
+          "source": "composer.json",
+          "evidenceType": "package-identity",
+          "evidence": "Package identity declared in composer.json name (slim/slim)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "livewire/livewire",
+      "sha": "2da0c8f445381177404b7bad678f46d8d4e44d51",
+      "ecosystem": "php",
+      "evidenceCategory": "dependency-consumer",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 1386,
+      "packageManagers": [
+        "Composer",
+        "npm"
+      ],
+      "lockfiles": [
+        "package-lock.json"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Laravel",
+          "source": "composer.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "dev",
+          "evidence": "Listed in composer.json require-dev (laravel/framework)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "Seldaek/monolog",
+      "sha": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
+      "ecosystem": "php",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 294,
+      "packageManagers": [
+        "Composer"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "briannesbitt/Carbon",
+      "sha": "e22a4b0bc8af6a60fc747d4807087174e4775e59",
+      "ecosystem": "php",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 2101,
+      "packageManagers": [
+        "Composer"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "hanami/hanami",
+      "sha": "e09d07da03c6e0c5d6ff8cde3a25a3e24f2c0d36",
+      "ecosystem": "ruby",
+      "evidenceCategory": "package-self-identity",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 382,
+      "packageManagers": [
+        "Bundler",
+        "npm (inferred)"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Hanami",
+          "source": "hanami.gemspec",
+          "evidenceType": "package-identity",
+          "evidence": "Literal gemspec package identity in hanami.gemspec (hanami)"
+        }
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "rack/rack",
+      "sha": "9ea4721aa55ca62e02f2083ffa1e3a1a2cea730e",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 217,
+      "packageManagers": [
+        "Bundler"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "faker-ruby/faker",
+      "sha": "702f22db58735e5607084b25fa3a45661014f6c7",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 1219,
+      "packageManagers": [
+        "Bundler"
+      ],
+      "lockfiles": [
+        "Gemfile.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "thoughtbot/factory_bot",
+      "sha": "6310dd3550608d19abcb7f1b05ab5ceef1259d9e",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 327,
+      "packageManagers": [
+        "Bundler"
+      ],
+      "lockfiles": [
+        "Gemfile.lock"
+      ],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    },
+    {
+      "repo": "puma/puma",
+      "sha": "64269dba53b3844e18198839f87bd2ed14cfbf31",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "status": "PASS",
+      "regressionPassed": true,
+      "complete": true,
+      "entriesScanned": 533,
+      "packageManagers": [
+        "Bundler"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "expectedEvidenceCount": 0,
+      "matchedCount": 0,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
+    }
+  ],
+  "byEcosystem": {
+    "js-ts": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 7,
+      "expectedTuples": 7,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    },
+    "python": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 1,
+      "expectedTuples": 1,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    },
+    "go": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 2,
+      "expectedTuples": 2,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    },
+    "rust": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 1,
+      "expectedTuples": 1,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    },
+    "java": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 1,
+      "expectedTuples": 1,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    },
+    "php": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 3,
+      "expectedTuples": 3,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    },
+    "ruby": {
+      "totalRepos": 5,
+      "completeScans": 5,
+      "incompleteScans": 0,
+      "scanErrors": 0,
+      "passedRepos": 5,
+      "knownGapRepos": 0,
+      "mismatchRepos": 0,
+      "detectedTuples": 1,
+      "expectedTuples": 1,
+      "unexpectedTuples": 0,
+      "knownGapTuples": 0
+    }
+  }
+}

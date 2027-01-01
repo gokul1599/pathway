@@ -263,3 +263,409 @@ export function matchesCargoWorkspacePattern(dirPath: string, pattern: string): 
     .replace(/\*/g, '[^/]+');
   return new RegExp(`^${escaped}$`).test(dirPath);
 }
+
+interface PythonToken {
+  readonly kind: 'ident' | 'string' | 'punct';
+  readonly value: string;
+  readonly start: number;
+  readonly end: number;
+  readonly isPlainString?: boolean;
+  readonly depth: number;
+}
+
+const PYTHON_PACKAGE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function normalizePythonPackageName(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[-_.]+/g, '-');
+}
+
+function tokenizePythonForSetup(text: string): PythonToken[] {
+  const tokens: PythonToken[] = [];
+  const len = text.length;
+  let i = 0;
+  let depth = 0;
+
+  while (i < len) {
+    const ch = text[i]!;
+
+    // Skip whitespace
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n' || ch === '\f') {
+      i += 1;
+      continue;
+    }
+
+    // Skip comments
+    if (ch === '#') {
+      while (i < len && text[i] !== '\n') {
+        i += 1;
+      }
+      continue;
+    }
+
+    // String literals (optionally preceded by prefix chars like r/u/b/f)
+    let prefixStart = i;
+    if (/[A-Za-z]/.test(ch)) {
+      let p = i;
+      while (p < len && /[rRuUbBfF]/.test(text[p]!)) {
+        p += 1;
+      }
+      if (p < len && p - i <= 2 && (text[p] === '"' || text[p] === "'")) {
+        const prefix = text.slice(i, p).toLowerCase();
+        const isPlainString = !prefix.includes('f') && !prefix.includes('b');
+        const quote = text[p]!;
+        const isTriple = text.slice(p, p + 3) === quote.repeat(3);
+        const startQuoteLen = isTriple ? 3 : 1;
+        let q = p + startQuoteLen;
+        let closed = false;
+        let value = '';
+        while (q < len) {
+          if (text[q] === '\\' && q + 1 < len) {
+            if (!isPlainString) {
+              q += 2;
+              continue;
+            }
+            const next = text[q + 1]!;
+            if (next === 'n') value += '\n';
+            else if (next === 't') value += '\t';
+            else if (next === 'r') value += '\r';
+            else value += next;
+            q += 2;
+            continue;
+          }
+          if (isTriple) {
+            if (text.slice(q, q + 3) === quote.repeat(3)) {
+              q += 3;
+              closed = true;
+              break;
+            }
+            value += text[q]!;
+            q += 1;
+          } else {
+            if (text[q] === quote) {
+              q += 1;
+              closed = true;
+              break;
+            }
+            if (text[q] === '\n') {
+              // Unterminated single-line string literal
+              break;
+            }
+            value += text[q]!;
+            q += 1;
+          }
+        }
+        tokens.push({
+          kind: 'string',
+          value: closed ? value : '',
+          start: prefixStart,
+          end: q,
+          isPlainString: closed && isPlainString,
+          depth,
+        });
+        i = q;
+        continue;
+      }
+    }
+
+    // Bare string literals without prefix
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      const isTriple = text.slice(i, i + 3) === quote.repeat(3);
+      const startQuoteLen = isTriple ? 3 : 1;
+      let q = i + startQuoteLen;
+      let closed = false;
+      let value = '';
+      while (q < len) {
+        if (text[q] === '\\' && q + 1 < len) {
+          const next = text[q + 1]!;
+          if (next === 'n') value += '\n';
+          else if (next === 't') value += '\t';
+          else if (next === 'r') value += '\r';
+          else value += next;
+          q += 2;
+          continue;
+        }
+        if (isTriple) {
+          if (text.slice(q, q + 3) === quote.repeat(3)) {
+            q += 3;
+            closed = true;
+            break;
+          }
+          value += text[q]!;
+          q += 1;
+        } else {
+          if (text[q] === quote) {
+            q += 1;
+            closed = true;
+            break;
+          }
+          if (text[q] === '\n') {
+            break;
+          }
+          value += text[q]!;
+          q += 1;
+        }
+      }
+      tokens.push({
+        kind: 'string',
+        value: closed ? value : '',
+        start: i,
+        end: q,
+        isPlainString: closed,
+        depth,
+      });
+      i = q;
+      continue;
+    }
+
+    // Identifiers
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i + 1;
+      while (j < len && /[A-Za-z0-9_]/.test(text[j]!)) {
+        j += 1;
+      }
+      tokens.push({
+        kind: 'ident',
+        value: text.slice(i, j),
+        start: i,
+        end: j,
+        depth,
+      });
+      i = j;
+      continue;
+    }
+
+    // Grouping & punctuation
+    if (ch === '(' || ch === '[' || ch === '{') {
+      tokens.push({ kind: 'punct', value: ch, start: i, end: i + 1, depth });
+      depth += 1;
+      i += 1;
+      continue;
+    }
+    if (ch === ')' || ch === ']' || ch === '}') {
+      depth = Math.max(0, depth - 1);
+      tokens.push({ kind: 'punct', value: ch, start: i, end: i + 1, depth });
+      i += 1;
+      continue;
+    }
+    if (ch === '*' && text[i + 1] === '*') {
+      tokens.push({ kind: 'punct', value: '**', start: i, end: i + 2, depth });
+      i += 2;
+      continue;
+    }
+    tokens.push({ kind: 'punct', value: ch, start: i, end: i + 1, depth });
+    i += 1;
+  }
+
+  return tokens;
+}
+
+function findMatchingClose(tokens: readonly PythonToken[], openIndex: number, openChar: string, closeChar: string): number {
+  let depth = 0;
+  for (let i = openIndex; i < tokens.length; i += 1) {
+    const tok = tokens[i]!;
+    if (tok.kind === 'punct' && tok.value === openChar) depth += 1;
+    else if (tok.kind === 'punct' && tok.value === closeChar) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function extractLiteralStringFromSetupDict(
+  tokens: readonly PythonToken[],
+  dictVarName: string,
+): string | undefined {
+  let foundName: string | undefined;
+  let assignments = 0;
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i]!;
+    if (tok.depth !== 0 || tok.kind !== 'ident' || tok.value !== dictVarName) {
+      continue;
+    }
+
+    const next = tokens[i + 1];
+    // Reject if the dict's "name" entry is mutated dynamically (e.g. kwargs["name"] = ...).
+    if (next?.kind === 'punct' && next.value === '[') {
+      const keyTok = tokens[i + 2];
+      const closeBracket = tokens[i + 3];
+      const eqTok = tokens[i + 4];
+      if (
+        keyTok?.kind === 'string' &&
+        keyTok.isPlainString &&
+        keyTok.value === 'name' &&
+        closeBracket?.kind === 'punct' &&
+        closeBracket.value === ']' &&
+        eqTok?.kind === 'punct' &&
+        eqTok.value === '='
+      ) {
+        return undefined;
+      }
+      continue;
+    }
+
+    if (next?.kind !== 'punct' || next.value !== '=') {
+      continue;
+    }
+
+    assignments += 1;
+    if (assignments > 1) {
+      return undefined;
+    }
+
+    const openBrace = tokens[i + 2];
+    if (openBrace?.kind !== 'punct' || openBrace.value !== '{') {
+      return undefined;
+    }
+    const closeBrace = findMatchingClose(tokens, i + 2, '{', '}');
+    if (closeBrace === -1) {
+      return undefined;
+    }
+
+    const dictDepth = openBrace.depth + 1;
+    let atEntryStart = true;
+    for (let j = i + 3; j < closeBrace; j += 1) {
+      const cur = tokens[j]!;
+      if (cur.depth !== dictDepth) {
+        atEntryStart = false;
+        continue;
+      }
+      if (cur.kind === 'punct' && cur.value === ',') {
+        atEntryStart = true;
+        continue;
+      }
+      if (atEntryStart && cur.kind === 'string' && cur.isPlainString && cur.value === 'name') {
+        const colon = tokens[j + 1];
+        const val = tokens[j + 2];
+        const after = tokens[j + 3];
+        if (
+          colon?.kind === 'punct' &&
+          colon.value === ':' &&
+          val?.kind === 'string' &&
+          val.isPlainString &&
+          (after?.kind === 'punct' && (after.value === ',' || after.value === '}'))
+        ) {
+          const trimmed = val.value.trim();
+          if (PYTHON_PACKAGE_NAME_PATTERN.test(trimmed)) {
+            foundName = normalizePythonPackageName(trimmed);
+          } else {
+            return undefined;
+          }
+        } else {
+          return undefined;
+        }
+      }
+      atEntryStart = false;
+    }
+  }
+
+  return foundName;
+}
+
+/**
+ * Conservative, static literal-only package identity extractor for root Python `setup.py`.
+ * Supports:
+ * - `setup(name="literal")` / `setuptools.setup(name='literal', ...)`
+ * - Single-hop literal dict unpacked directly into `setup(**kwargs)` where
+ *   `kwargs = {"name": "literal", ...}` and `name` is not reassigned.
+ * Rejects comments, unrelated string literals, dynamic expressions, variables,
+ * function calls, f-strings, byte strings, and concatenation.
+ * Never imports or executes Python code.
+ */
+export function parsePythonSetupIdentity(text: string): string | undefined {
+  const tokens = tokenizePythonForSetup(text);
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i]!;
+    if (tok.kind !== 'ident' || tok.value !== 'setup') {
+      continue;
+    }
+
+    const prev = tokens[i - 1];
+    // Ignore `def setup(...)` and `class setup(...)`.
+    if (prev?.kind === 'ident' && (prev.value === 'def' || prev.value === 'class')) {
+      continue;
+    }
+    // Allow only bare `setup(...)` or `setuptools.setup(...)`.
+    if (prev?.kind === 'punct' && prev.value === '.') {
+      const qualifier = tokens[i - 2];
+      if (qualifier?.kind !== 'ident' || qualifier.value !== 'setuptools') {
+        continue;
+      }
+    }
+
+    const openParen = tokens[i + 1];
+    if (openParen?.kind !== 'punct' || openParen.value !== '(') {
+      continue;
+    }
+
+    const closeParen = findMatchingClose(tokens, i + 1, '(', ')');
+    if (closeParen === -1) {
+      return undefined;
+    }
+
+    const argDepth = openParen.depth + 1;
+    let atArgStart = true;
+    const unpackedDictNames: string[] = [];
+
+    for (let j = i + 2; j < closeParen; j += 1) {
+      const cur = tokens[j]!;
+      if (cur.depth !== argDepth) {
+        atArgStart = false;
+        continue;
+      }
+      if (cur.kind === 'punct' && cur.value === ',') {
+        atArgStart = true;
+        continue;
+      }
+
+      if (atArgStart) {
+        if (cur.kind === 'ident' && cur.value === 'name') {
+          const eqTok = tokens[j + 1];
+          const valTok = tokens[j + 2];
+          const afterTok = tokens[j + 3];
+          if (
+            eqTok?.kind === 'punct' &&
+            eqTok.value === '=' &&
+            valTok?.kind === 'string' &&
+            valTok.isPlainString &&
+            afterTok?.kind === 'punct' &&
+            (afterTok.value === ',' || afterTok.value === ')')
+          ) {
+            const trimmed = valTok.value.trim();
+            return PYTHON_PACKAGE_NAME_PATTERN.test(trimmed)
+              ? normalizePythonPackageName(trimmed)
+              : undefined;
+          }
+          // Found `name=` but it is not a simple literal string — reject conservatively.
+          return undefined;
+        }
+
+        if (cur.kind === 'punct' && cur.value === '**') {
+          const identTok = tokens[j + 1];
+          const afterTok = tokens[j + 2];
+          if (
+            identTok?.kind === 'ident' &&
+            afterTok?.kind === 'punct' &&
+            (afterTok.value === ',' || afterTok.value === ')')
+          ) {
+            unpackedDictNames.push(identTok.value);
+          }
+        }
+      }
+
+      atArgStart = false;
+    }
+
+    for (const dictName of unpackedDictNames) {
+      const resolved = extractLiteralStringFromSetupDict(tokens, dictName);
+      if (resolved !== undefined) {
+        return resolved;
+      }
+    }
+  }
+
+  return undefined;
+}

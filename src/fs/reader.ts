@@ -9,10 +9,11 @@ import {
   ScanLimitExceededError,
 } from '../core/errors.js';
 import {
-  isAllowedMetadataFile,
+  isAllowedMetadataPath,
   isPathInsideRoot,
   isSensitiveFile,
   isSymbolicLinkEntry,
+  toPosixRelativePath,
   validateRepositoryRoot,
 } from './guard.js';
 
@@ -81,6 +82,7 @@ export async function readMetadataFile(
   }
 
   const fileName = path.basename(candidatePath);
+  const relativePath = toPosixRelativePath(validatedRoot, candidatePath);
 
   if (isSensitiveFile(fileName)) {
     throw new PathwayError(
@@ -90,7 +92,7 @@ export async function readMetadataFile(
     );
   }
 
-  if (!isAllowedMetadataFile(fileName)) {
+  if (!isAllowedMetadataPath(relativePath)) {
     throw new PathwayError(
       'DISALLOWED_FILE',
       `File is not in the metadata allowlist: ${fileName}`,

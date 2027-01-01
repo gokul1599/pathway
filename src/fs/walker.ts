@@ -12,7 +12,7 @@ import type {
 } from '../core/types.js';
 import {
   buildIgnoredDirectoriesSet,
-  isAllowedMetadataFile,
+  isAllowedMetadataPath,
   isIgnoredDirectory,
   isPathInsideRoot,
   isSensitiveFile,
@@ -260,7 +260,7 @@ export async function walkRepository(
           depth: entryDepth,
           type: 'file',
           sizeBytes: stats.size,
-          isAllowedMetadata: isAllowedMetadataFile(dirent.name),
+          isAllowedMetadata: isAllowedMetadataPath(relativePath),
           isSensitive: false,
         });
       }

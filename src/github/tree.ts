@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import { ScanLimitExceededError } from '../core/errors.js';
 import type { FileEntry, ScanLimitation, ScanStats, ScanWarning } from '../core/types.js';
-import { isAllowedMetadataFile, isIgnoredDirectory, isSensitiveFile } from '../fs/guard.js';
+import { isAllowedMetadataPath, isIgnoredDirectory, isSensitiveFile } from '../fs/guard.js';
 import type { GitHubApiClient } from './client.js';
 import type { RemoteScanLimits, RemoteTreeEntry } from './types.js';
 
@@ -187,7 +187,7 @@ export async function discoverRemoteTree(
         depth,
         type: 'file',
         ...(typeof raw.size === 'number' && Number.isFinite(raw.size) ? { sizeBytes: raw.size } : {}),
-        isAllowedMetadata: isAllowedMetadataFile(name),
+        isAllowedMetadata: isAllowedMetadataPath(fullPath),
         isSensitive: false,
       });
     }

@@ -185,6 +185,14 @@ export function isSensitiveFile(fileName: string): boolean {
 }
 
 /**
+ * Explicit root-only metadata filenames (stored lowercase).
+ * These files are never allowlisted inside nested subdirectories.
+ */
+export const ROOT_ONLY_METADATA_FILES: ReadonlySet<string> = new Set([
+  'setup.py',
+]);
+
+/**
  * Returns true only for explicitly allowlisted, non-secret metadata filenames.
  */
 export function isAllowedMetadataFile(fileName: string): boolean {
@@ -196,6 +204,37 @@ export function isAllowedMetadataFile(fileName: string): boolean {
     return true;
   }
   return ALLOWED_METADATA_FILES.has(baseName);
+}
+
+/**
+ * Returns true only for explicitly allowlisted, non-secret metadata relative paths.
+ * Preserves basename-based allowlisting while restricting root-only files
+ * (such as `setup.py`) strictly to the repository root.
+ */
+export function isAllowedMetadataPath(relativePath: string): boolean {
+  if (typeof relativePath !== 'string' || relativePath.includes('\0')) {
+    return false;
+  }
+  const normalized = relativePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  if (
+    normalized.length === 0 ||
+    normalized.startsWith('/') ||
+    /^[A-Za-z]:/.test(normalized)
+  ) {
+    return false;
+  }
+  const segments = normalized.split('/');
+  if (segments.some((seg) => seg.length === 0 || seg === '.' || seg === '..')) {
+    return false;
+  }
+  const baseName = segments[segments.length - 1]!.toLowerCase();
+  if (isSensitiveFile(baseName)) {
+    return false;
+  }
+  if (segments.length === 1 && ROOT_ONLY_METADATA_FILES.has(baseName)) {
+    return true;
+  }
+  return isAllowedMetadataFile(baseName);
 }
 
 /**
