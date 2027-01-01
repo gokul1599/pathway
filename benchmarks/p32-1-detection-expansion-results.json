@@ -1,13 +1,13 @@
 {
   "provenance": {
-    "resultsVersion": "3.0.0",
+    "resultsVersion": "3.1.0",
     "corpusVersion": "1.1.0",
-    "repositoryHeadRevision": "307c9e121e439f6e41c5ab35f25ea3125c7a427b",
+    "repositoryHeadRevision": "45594938dd4147118fa1bccb5e3ce545d90789ab",
     "scannerImplementationRevision": "bfb591519c7d231dcd443ff4d58b456f4cc71177",
-    "evaluationRunnerRevision": "307c9e121e439f6e41c5ab35f25ea3125c7a427b",
-    "runTimestamp": "2027-01-01T12:10:05.779Z"
+    "evaluationRunnerRevision": "45594938dd4147118fa1bccb5e3ce545d90789ab",
+    "runTimestamp": "2027-01-01T12:45:23.972Z"
   },
-  "milestone": "P32.1.2",
+  "milestone": "P32.1.2.1",
   "methodologyNote": "Manually selected real-world audit corpus across 7 ecosystems; not statistically representative of all GitHub repositories. Known gaps are separated from regression failures and counted as misses in coverage metrics.",
   "excludedIncompleteOrBlocked": [
     {
@@ -51,7 +51,18 @@
   },
   "metricsByCategory": {
     "dependency-consumer": {
-      "repos": 5,
+      "primaryCategoryRepos": 5,
+      "supportingRepoCount": 8,
+      "supportingRepos": [
+        "fastapi/fastapi",
+        "gin-gonic/examples",
+        "laravel/laravel",
+        "litestar-org/litestar",
+        "nestjs/nest",
+        "slimphp/Slim-Skeleton",
+        "spring-projects/spring-petclinic",
+        "vercel/commerce"
+      ],
       "expectedImplemented": 16,
       "knownGaps": 1,
       "expectedTotal": 17,
@@ -66,7 +77,19 @@
       "coverageStatus": "PARTIALLY_IMPLEMENTED"
     },
     "package-self-identity": {
-      "repos": 7,
+      "primaryCategoryRepos": 7,
+      "supportingRepoCount": 9,
+      "supportingRepos": [
+        "actix/actix-web",
+        "fastify/fastify",
+        "gofiber/fiber",
+        "labstack/echo",
+        "litestar-org/litestar",
+        "nestjs/nest",
+        "rails/rails",
+        "sinatra/sinatra",
+        "tokio-rs/axum"
+      ],
       "expectedImplemented": 5,
       "knownGaps": 4,
       "expectedTotal": 9,
@@ -81,7 +104,12 @@
       "coverageStatus": "PARTIALLY_IMPLEMENTED"
     },
     "framework-classifier": {
-      "repos": 2,
+      "primaryCategoryRepos": 2,
+      "supportingRepoCount": 2,
+      "supportingRepos": [
+        "fastapi/fastapi",
+        "pallets/flask"
+      ],
       "expectedImplemented": 2,
       "knownGaps": 0,
       "expectedTotal": 2,
@@ -96,7 +124,13 @@
       "coverageStatus": "IMPLEMENTED"
     },
     "workspace-declaration": {
-      "repos": 3,
+      "primaryCategoryRepos": 3,
+      "supportingRepoCount": 3,
+      "supportingRepos": [
+        "actix/actix-web",
+        "codecentric/spring-boot-admin",
+        "tokio-rs/axum"
+      ],
       "expectedImplemented": 0,
       "knownGaps": 3,
       "expectedTotal": 3,
@@ -111,7 +145,17 @@
       "coverageStatus": "KNOWN_GAP"
     },
     "negative-control": {
-      "repos": 7,
+      "primaryCategoryRepos": 7,
+      "supportingRepoCount": 7,
+      "supportingRepos": [
+        "BurntSushi/ripgrep",
+        "google/gson",
+        "guzzle/guzzle",
+        "psf/requests",
+        "rubocop/rubocop",
+        "sindresorhus/is",
+        "spf13/cobra"
+      ],
       "expectedImplemented": 0,
       "knownGaps": 0,
       "expectedTotal": 0,
