@@ -1,0 +1,648 @@
+{
+  "resultsVersion": "1.0.0",
+  "milestone": "P32.1",
+  "corpusVersion": "1.1.0",
+  "evaluatedAt": "2027-01-01T11:58:29.081Z",
+  "scannerWorkingTreeBaseCommit": "465688b423669616f73039ea20143469f943d293",
+  "summary": {
+    "totalEvaluated": 24,
+    "completeScans": 24,
+    "incompleteScans": 0,
+    "scanErrors": 0,
+    "excludedFromAuditBaseline": 2
+  },
+  "excludedIncompleteOrBlocked": [
+    {
+      "repo": "withastro/astro",
+      "sha": "ee58ec5b8c4f2761db367baa0193f1e0be33b31f",
+      "ecosystem": "js-ts",
+      "status": "INCOMPLETE_SCAN",
+      "reason": "max_tree_entries (stopped at 10,000 entries under default safety limits; excluded from complete-scan metrics)"
+    },
+    {
+      "repo": "encode/starlette",
+      "sha": null,
+      "ecosystem": "python",
+      "status": "BLOCKED",
+      "reason": "HTTP 301 redirect rejected by strict redirect guard (excluded from complete-scan metrics)"
+    }
+  ],
+  "metricsByCategory": {
+    "dependencyConsumer": {
+      "beforeDetected": 2,
+      "beforeMissed": 5,
+      "note": "Evaluates gin-gonic/examples (Gin), vercel/commerce (Next.js, React), fastapi/fastapi (Starlette), laravel/laravel (Laravel), slimphp/Slim-Skeleton (Slim), spring-projects/spring-petclinic (Spring Boot)."
+    },
+    "packageSelfIdentity": {
+      "beforeDetected": 0,
+      "beforeMissed": 9,
+      "note": "Evaluates gofiber/fiber, labstack/echo, nestjs/nest, fastify/fastify, litestar-org/litestar, tokio-rs/axum, actix/actix-web, rails/rails, sinatra/sinatra."
+    },
+    "frameworkClassifier": {
+      "beforeDetected": 2,
+      "beforeMissed": 0,
+      "note": "Evaluates pallets/flask (Flask) and fastapi/fastapi (FastAPI)."
+    },
+    "negativeControls": {
+      "repos": 7,
+      "falsePositives": 0
+    }
+  },
+  "repositories": [
+    {
+      "repo": "gin-gonic/examples",
+      "sha": "e50e4d2b0b18aca94cfe049cceb91e17f3dca264",
+      "ecosystem": "go",
+      "evidenceCategory": "dependency-consumer",
+      "expectedFramework": "Gin",
+      "complete": true,
+      "entriesScanned": 209,
+      "limitations": [],
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Gin",
+          "source": "go.mod",
+          "evidenceType": "dependency",
+          "dependencyRole": "unclassified",
+          "evidence": "Listed in go.mod require (github.com/gin-gonic/gin v1.13.0)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "gofiber/fiber",
+      "sha": "cac0b9504cb2345b10bbfe0b4673bbdb6ec2e898",
+      "ecosystem": "go",
+      "evidenceCategory": "package-self-identity",
+      "expectedFramework": "Fiber",
+      "complete": true,
+      "entriesScanned": 884,
+      "limitations": [],
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Fiber",
+          "source": "go.mod",
+          "evidenceType": "package-identity",
+          "evidence": "Go module identity declared in go.mod (github.com/gofiber/fiber/v3)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "labstack/echo",
+      "sha": "207d69645f7c30977d507021d4cf68d604fdaca1",
+      "ecosystem": "go",
+      "evidenceCategory": "package-self-identity",
+      "expectedFramework": "Echo",
+      "complete": true,
+      "entriesScanned": 174,
+      "limitations": [],
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Echo",
+          "source": "go.mod",
+          "evidenceType": "package-identity",
+          "evidence": "Go module identity declared in go.mod (github.com/labstack/echo/v5)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "spf13/cobra",
+      "sha": "7e347144575b042e329f09a3d14110197f6d293a",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 76,
+      "limitations": [],
+      "packageManagers": [
+        "Go modules"
+      ],
+      "lockfiles": [
+        "go.sum"
+      ],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "tokio-rs/axum",
+      "sha": "133278535090f868058bdc2969e74d63a00fd161",
+      "ecosystem": "rust",
+      "evidenceCategory": "workspace-declaration",
+      "secondaryEvidenceCategories": [
+        "package-self-identity"
+      ],
+      "expectedFramework": "Axum",
+      "complete": true,
+      "entriesScanned": 689,
+      "limitations": [],
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [
+        "Cargo.lock"
+      ],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "actix/actix-web",
+      "sha": "abda0a5bf7b0bd49de6bb01a9016584fa11e9876",
+      "ecosystem": "rust",
+      "evidenceCategory": "workspace-declaration",
+      "secondaryEvidenceCategories": [
+        "package-self-identity"
+      ],
+      "expectedFramework": "Actix Web",
+      "complete": true,
+      "entriesScanned": 556,
+      "limitations": [],
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [
+        "Cargo.lock"
+      ],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "BurntSushi/ripgrep",
+      "sha": "496a9db8afade4e21334133af92fabff15f7cf4e",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 289,
+      "limitations": [],
+      "packageManagers": [
+        "Cargo"
+      ],
+      "lockfiles": [
+        "Cargo.lock"
+      ],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "spring-projects/spring-petclinic",
+      "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+      "ecosystem": "java",
+      "evidenceCategory": "dependency-consumer",
+      "expectedFramework": "Spring Boot",
+      "complete": true,
+      "entriesScanned": 183,
+      "limitations": [],
+      "packageManagers": [],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "codecentric/spring-boot-admin",
+      "sha": "c3ec33314606fbe441facfe40a3fde54bbdd1398",
+      "ecosystem": "java",
+      "evidenceCategory": "workspace-declaration",
+      "expectedFramework": "Spring Boot",
+      "complete": true,
+      "entriesScanned": 1932,
+      "limitations": [],
+      "packageManagers": [],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "google/gson",
+      "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 442,
+      "limitations": [],
+      "packageManagers": [],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "laravel/laravel",
+      "sha": "dbc48fee6fa52e2fd9bf612db2a4e0861ac25b18",
+      "ecosystem": "php",
+      "evidenceCategory": "dependency-consumer",
+      "expectedFramework": "Laravel",
+      "complete": true,
+      "entriesScanned": 100,
+      "limitations": [],
+      "packageManagers": [
+        "Composer",
+        "npm (inferred)"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Laravel",
+          "source": "composer.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in composer.json require (laravel/framework)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "slimphp/Slim-Skeleton",
+      "sha": "0ef01549870b3234a3a9f602904a39c3ed73f44c",
+      "ecosystem": "php",
+      "evidenceCategory": "dependency-consumer",
+      "expectedFramework": "Slim",
+      "complete": true,
+      "entriesScanned": 77,
+      "limitations": [],
+      "packageManagers": [
+        "Composer"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Slim",
+          "source": "composer.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in composer.json require (slim/slim)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "guzzle/guzzle",
+      "sha": "69dc6662a952afe802faaf64798b6c3da5697fda",
+      "ecosystem": "php",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 212,
+      "limitations": [],
+      "packageManagers": [
+        "Composer"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "rails/rails",
+      "sha": "e89aef87bda76bf5af6e103f788c563a15327beb",
+      "ecosystem": "ruby",
+      "evidenceCategory": "package-self-identity",
+      "expectedFramework": "Rails",
+      "complete": true,
+      "entriesScanned": 6192,
+      "limitations": [],
+      "packageManagers": [
+        "Yarn"
+      ],
+      "lockfiles": [
+        "yarn.lock"
+      ],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "sinatra/sinatra",
+      "sha": "2e3f79139154b8bfdaad7ad516f35dcb0e70446a",
+      "ecosystem": "ruby",
+      "evidenceCategory": "package-self-identity",
+      "expectedFramework": "Sinatra",
+      "complete": true,
+      "entriesScanned": 326,
+      "limitations": [],
+      "packageManagers": [],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "rubocop/rubocop",
+      "sha": "e61592a3cde31cc4f1cbfb6087212805038c4351",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 2461,
+      "limitations": [],
+      "packageManagers": [],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "vercel/commerce",
+      "sha": "f7521d57d29f0eb3d23c1399cf9bb299d61fcd21",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "expectedFramework": "Next.js, React",
+      "complete": true,
+      "entriesScanned": 99,
+      "limitations": [],
+      "packageManagers": [
+        "pnpm"
+      ],
+      "lockfiles": [
+        "pnpm-lock.yaml"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Next.js",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in package.json dependencies (next)"
+        },
+        {
+          "name": "React",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in package.json dependencies (react)"
+        }
+      ],
+      "priorObservedFrameworks": [
+        "Next.js",
+        "React"
+      ]
+    },
+    {
+      "repo": "nestjs/nest",
+      "sha": "916bf6b4071fd869977e566ea4a78a8410bdd0d8",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "package-self-identity",
+      "secondaryEvidenceCategories": [
+        "dependency-consumer"
+      ],
+      "expectedFramework": "NestJS",
+      "complete": true,
+      "entriesScanned": 3703,
+      "limitations": [],
+      "packageManagers": [
+        "npm"
+      ],
+      "lockfiles": [
+        "package-lock.json"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "NestJS",
+          "source": "package.json",
+          "evidenceType": "package-identity",
+          "evidence": "Package identity declared in package.json name (@nestjs/core)"
+        },
+        {
+          "name": "Express",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in package.json dependencies (express)"
+        },
+        {
+          "name": "Fastify",
+          "source": "package.json",
+          "evidenceType": "dependency",
+          "dependencyRole": "dev",
+          "evidence": "Listed in package.json devDependencies (fastify)"
+        }
+      ],
+      "priorObservedFrameworks": [
+        "Express"
+      ]
+    },
+    {
+      "repo": "fastify/fastify",
+      "sha": "cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "package-self-identity",
+      "expectedFramework": "Fastify",
+      "complete": true,
+      "entriesScanned": 426,
+      "limitations": [],
+      "packageManagers": [
+        "npm (inferred)"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [
+        {
+          "name": "Fastify",
+          "source": "package.json",
+          "evidenceType": "package-identity",
+          "evidence": "Package identity declared in package.json name (fastify)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "sindresorhus/is",
+      "sha": "ebf76d950e570188d1edb44dffdcb659de12e5ae",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 21,
+      "limitations": [],
+      "packageManagers": [
+        "npm (inferred)"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "pallets/flask",
+      "sha": "49943b5a94413a530761350f04e896f76e8d620e",
+      "ecosystem": "python",
+      "evidenceCategory": "framework-classifier",
+      "expectedFramework": "Flask",
+      "complete": true,
+      "entriesScanned": 286,
+      "limitations": [],
+      "packageManagers": [
+        "uv"
+      ],
+      "lockfiles": [
+        "uv.lock"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Flask",
+          "source": "pyproject.toml",
+          "evidenceType": "pep621-classifier",
+          "evidence": "PEP 621 classifier: Framework :: Flask"
+        }
+      ],
+      "priorObservedFrameworks": [
+        "Flask"
+      ]
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "sha": "f36b866a78e6593d2d29ea61cf679a543ea81cb7",
+      "ecosystem": "python",
+      "evidenceCategory": "framework-classifier",
+      "secondaryEvidenceCategories": [
+        "dependency-consumer"
+      ],
+      "expectedFramework": "FastAPI, Starlette",
+      "complete": true,
+      "entriesScanned": 3760,
+      "limitations": [],
+      "packageManagers": [
+        "uv"
+      ],
+      "lockfiles": [
+        "uv.lock"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "FastAPI",
+          "source": "pyproject.toml",
+          "evidenceType": "pep621-classifier",
+          "evidence": "PEP 621 classifier: Framework :: FastAPI"
+        },
+        {
+          "name": "Starlette",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "runtime",
+          "evidence": "Listed in pyproject.toml project.dependencies (starlette)"
+        },
+        {
+          "name": "Flask",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "group",
+          "dependencyGroup": "tests-no-mcp",
+          "evidence": "Listed in pyproject.toml dependency-groups.tests-no-mcp (flask)"
+        }
+      ],
+      "priorObservedFrameworks": [
+        "FastAPI"
+      ]
+    },
+    {
+      "repo": "litestar-org/litestar",
+      "sha": "2e98f107c65bcc592ab5457d45b1affd4fae253d",
+      "ecosystem": "python",
+      "evidenceCategory": "package-self-identity",
+      "expectedFramework": "Litestar",
+      "complete": true,
+      "entriesScanned": 1901,
+      "limitations": [],
+      "packageManagers": [
+        "uv"
+      ],
+      "lockfiles": [
+        "uv.lock"
+      ],
+      "detectedFrameworks": [
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "package-identity",
+          "evidence": "Package identity declared in pyproject.toml project.name (litestar)"
+        },
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "optional",
+          "dependencyGroup": "full",
+          "evidence": "Listed in pyproject.toml project.optional-dependencies.full (litestar)"
+        },
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "optional",
+          "dependencyGroup": "granian",
+          "evidence": "Listed in pyproject.toml project.optional-dependencies.granian (litestar)"
+        },
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "optional",
+          "dependencyGroup": "standard",
+          "evidence": "Listed in pyproject.toml project.optional-dependencies.standard (litestar)"
+        },
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "optional",
+          "dependencyGroup": "uvicorn",
+          "evidence": "Listed in pyproject.toml project.optional-dependencies.uvicorn (litestar)"
+        },
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "group",
+          "dependencyGroup": "dev",
+          "evidence": "Listed in pyproject.toml dependency-groups.dev (litestar)"
+        },
+        {
+          "name": "Starlette",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "group",
+          "dependencyGroup": "dev",
+          "evidence": "Listed in pyproject.toml dependency-groups.dev (starlette)"
+        },
+        {
+          "name": "Litestar",
+          "source": "pyproject.toml",
+          "evidenceType": "dependency",
+          "dependencyRole": "group",
+          "dependencyGroup": "test",
+          "evidence": "Listed in pyproject.toml dependency-groups.test (litestar)"
+        }
+      ],
+      "priorObservedFrameworks": []
+    },
+    {
+      "repo": "psf/requests",
+      "sha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "expectedFramework": null,
+      "complete": true,
+      "entriesScanned": 144,
+      "limitations": [],
+      "packageManagers": [
+        "pip"
+      ],
+      "lockfiles": [],
+      "detectedFrameworks": [],
+      "priorObservedFrameworks": []
+    }
+  ]
+}

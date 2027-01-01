@@ -18,7 +18,13 @@ export { contributionAnalyzer } from './contribution.js';
 export { onboardingAnalyzer } from './onboarding.js';
 
 export type { StructureSummary } from './structure.js';
-export type { LanguageStat, FrameworkIndicator, LanguagesSummary } from './languages.js';
+export type {
+  LanguageStat,
+  FrameworkEvidenceType,
+  FrameworkDependencyRole,
+  FrameworkIndicator,
+  LanguagesSummary,
+} from './languages.js';
 export type { ManifestSummary, DependenciesSummary } from './dependencies.js';
 export type { DocsSummary } from './docs.js';
 export type { VerificationStatus, ReadmeVerificationCheck, ReadmeSummary } from './readme.js';

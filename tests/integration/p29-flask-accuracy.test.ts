@@ -176,7 +176,7 @@ describe('P29 — Flask Repository Intelligence Accuracy', () => {
     expect(docs.contributingPath).toBeUndefined();
   });
 
-  it('deduplicates framework indicator when both classifier and dependency exist', async () => {
+  it('preserves distinct classifier and runtime dependency evidence without duplicates', async () => {
     const repo = await makeRepo({
       'pyproject.toml': [
         '[project]',
@@ -187,8 +187,16 @@ describe('P29 — Flask Repository Intelligence Accuracy', () => {
     });
 
     const langs = (await scanRepository(repo)).metadata['languages'] as LanguagesSummary;
-    expect(langs.frameworks).toHaveLength(1);
-    expect(langs.frameworks[0]?.name).toBe('Django');
-    expect(langs.frameworks[0]?.evidenceType).toBe('pep621-classifier');
+    expect(langs.frameworks).toHaveLength(2);
+    expect(langs.frameworks).toContainEqual(
+      expect.objectContaining({ name: 'Django', evidenceType: 'pep621-classifier' }),
+    );
+    expect(langs.frameworks).toContainEqual(
+      expect.objectContaining({
+        name: 'Django',
+        evidenceType: 'dependency',
+        dependencyRole: 'runtime',
+      }),
+    );
   });
 });

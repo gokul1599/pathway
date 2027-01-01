@@ -106,6 +106,43 @@ function SectionCard({
   );
 }
 
+function formatFrameworkLabel(indicator: {
+  name: string;
+  evidenceType?: string;
+  dependencyRole?: string;
+  dependencyGroup?: string;
+}): string {
+  if (indicator.evidenceType === 'pep621-classifier') {
+    return `${indicator.name} (PEP 621 classifier)`;
+  }
+  if (indicator.evidenceType === 'package-identity') {
+    return `${indicator.name} (Package identity)`;
+  }
+  if (indicator.evidenceType === 'workspace-dependency') {
+    return `${indicator.name} (Workspace dependency)`;
+  }
+  switch (indicator.dependencyRole) {
+    case 'runtime':
+      return `${indicator.name} (Runtime dependency)`;
+    case 'dev':
+      return `${indicator.name} (Development dependency)`;
+    case 'peer':
+      return `${indicator.name} (Peer dependency)`;
+    case 'optional':
+      return indicator.dependencyGroup
+        ? `${indicator.name} (Optional dependency: ${indicator.dependencyGroup})`
+        : `${indicator.name} (Optional dependency)`;
+    case 'group':
+      return indicator.dependencyGroup
+        ? `${indicator.name} (Dependency group: ${indicator.dependencyGroup})`
+        : `${indicator.name} (Dependency group)`;
+    case 'unclassified':
+      return `${indicator.name} (Unclassified dependency)`;
+    default:
+      return indicator.name;
+  }
+}
+
 export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportViewProps) {
   const [expandedDimensions, setExpandedDimensions] = useState<Set<string>>(new Set());
   const [showInfoFindings, setShowInfoFindings] = useState(false);
@@ -473,13 +510,7 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
             </h3>
             <p className="mt-1 text-sm text-slate-800">
               {languages && languages.frameworks.length > 0
-                ? languages.frameworks
-                    .map((f) =>
-                      f.evidenceType === 'pep621-classifier'
-                        ? `${f.name} (PEP 621 classifier)`
-                        : f.name,
-                    )
-                    .join(', ')
+                ? languages.frameworks.map((f) => formatFrameworkLabel(f)).join(', ')
                 : 'No framework evidence detected'}
             </p>
           </div>
