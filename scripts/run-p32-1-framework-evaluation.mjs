@@ -3,7 +3,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const RESULTS_VERSION = '2.0.0';
+export const RESULTS_VERSION = '3.0.0';
+
+export const COVERAGE_STATUSES = Object.freeze({
+  IMPLEMENTED: 'IMPLEMENTED',
+  PARTIALLY_IMPLEMENTED: 'PARTIALLY_IMPLEMENTED',
+  KNOWN_GAP: 'KNOWN_GAP',
+  INSUFFICIENT_EVIDENCE: 'INSUFFICIENT_EVIDENCE',
+  NOT_APPLICABLE: 'NOT_APPLICABLE',
+});
 
 function readGitOutput(args) {
   try {
@@ -35,18 +43,19 @@ export function collectP32Provenance(corpus, override = {}) {
 }
 
 /**
- * Independently curated expected structured evidence records for P32.1 evaluation.
- * Never auto-populated from observed scanner output.
+ * Independently curated expected structured evidence records for currently implemented detectors.
+ * Every tuple is compared strictly (name, source, evidenceType, dependencyRole, dependencyGroup).
+ * Never auto-populated from scanner output.
  */
 export const EXPECTED_P32_EVIDENCE = Object.freeze({
   'gin-gonic/examples': [
-    { name: 'Gin', source: 'go.mod', evidenceType: 'dependency', dependencyRole: 'unclassified' },
+    { name: 'Gin', source: 'go.mod', evidenceType: 'dependency', dependencyRole: 'unclassified', category: 'dependency-consumer' },
   ],
   'gofiber/fiber': [
-    { name: 'Fiber', source: 'go.mod', evidenceType: 'package-identity' },
+    { name: 'Fiber', source: 'go.mod', evidenceType: 'package-identity', category: 'package-self-identity' },
   ],
   'labstack/echo': [
-    { name: 'Echo', source: 'go.mod', evidenceType: 'package-identity' },
+    { name: 'Echo', source: 'go.mod', evidenceType: 'package-identity', category: 'package-self-identity' },
   ],
   'spf13/cobra': [],
   'tokio-rs/axum': [],
@@ -56,47 +65,75 @@ export const EXPECTED_P32_EVIDENCE = Object.freeze({
   'codecentric/spring-boot-admin': [],
   'google/gson': [],
   'laravel/laravel': [
-    { name: 'Laravel', source: 'composer.json', evidenceType: 'dependency', dependencyRole: 'runtime' },
+    { name: 'Laravel', source: 'composer.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
   ],
   'slimphp/Slim-Skeleton': [
-    { name: 'Slim', source: 'composer.json', evidenceType: 'dependency', dependencyRole: 'runtime' },
+    { name: 'Slim', source: 'composer.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
   ],
   'guzzle/guzzle': [],
   'rails/rails': [],
   'sinatra/sinatra': [],
   'rubocop/rubocop': [],
   'vercel/commerce': [
-    { name: 'Next.js', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime' },
-    { name: 'React', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime' },
+    { name: 'Next.js', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
+    { name: 'React', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
   ],
   'nestjs/nest': [
-    { name: 'NestJS', source: 'package.json', evidenceType: 'package-identity' },
-    { name: 'Express', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime' },
-    { name: 'Fastify', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'dev' },
+    { name: 'NestJS', source: 'package.json', evidenceType: 'package-identity', category: 'package-self-identity' },
+    { name: 'Express', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
+    { name: 'Fastify', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'dev', category: 'dependency-consumer' },
   ],
   'fastify/fastify': [
-    { name: 'Fastify', source: 'package.json', evidenceType: 'package-identity' },
+    { name: 'Fastify', source: 'package.json', evidenceType: 'package-identity', category: 'package-self-identity' },
   ],
   'sindresorhus/is': [],
   'pallets/flask': [
-    { name: 'Flask', source: 'pyproject.toml', evidenceType: 'pep621-classifier' },
+    { name: 'Flask', source: 'pyproject.toml', evidenceType: 'pep621-classifier', category: 'framework-classifier' },
   ],
   'fastapi/fastapi': [
-    { name: 'FastAPI', source: 'pyproject.toml', evidenceType: 'pep621-classifier' },
-    { name: 'Starlette', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'runtime' },
-    { name: 'Flask', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'tests-no-mcp' },
+    { name: 'FastAPI', source: 'pyproject.toml', evidenceType: 'pep621-classifier', category: 'framework-classifier' },
+    { name: 'Starlette', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
+    { name: 'Flask', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'tests-no-mcp', category: 'dependency-consumer' },
   ],
   'litestar-org/litestar': [
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'package-identity' },
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'granian' },
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'htmx' },
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'piccolo' },
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'full' },
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'docs' },
-    { name: 'Starlette', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'docs' },
-    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'test' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'package-identity', category: 'package-self-identity' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'full', category: 'dependency-consumer' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'granian', category: 'dependency-consumer' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'standard', category: 'dependency-consumer' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'optional', dependencyGroup: 'uvicorn', category: 'dependency-consumer' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'dev', category: 'dependency-consumer' },
+    { name: 'Starlette', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'dev', category: 'dependency-consumer' },
+    { name: 'Litestar', source: 'pyproject.toml', evidenceType: 'dependency', dependencyRole: 'group', dependencyGroup: 'test', category: 'dependency-consumer' },
   ],
   'psf/requests': [],
+});
+
+/**
+ * Explicitly deferred / not-yet-implemented expectations.
+ * Counted as misses in coverage metrics, never disguised as passes,
+ * and separated from regression failures for implemented detectors.
+ */
+export const KNOWN_GAP_EVIDENCE = Object.freeze({
+  'spring-projects/spring-petclinic': [
+    { name: 'Spring Boot', source: 'pom.xml', evidenceType: 'dependency', category: 'dependency-consumer', reason: 'Maven pom.xml XML parsing deferred to P32.2.' },
+  ],
+  'codecentric/spring-boot-admin': [
+    { name: 'Spring Boot', source: 'pom.xml', evidenceType: 'workspace-dependency', category: 'workspace-declaration', reason: 'Maven multi-module XML property parsing deferred to P32.2.' },
+  ],
+  'tokio-rs/axum': [
+    { name: 'Axum', source: 'Cargo.toml', evidenceType: 'workspace-dependency', category: 'workspace-declaration', reason: 'Cargo workspace member discovery and Rust framework mappings deferred to P32.2.' },
+    { name: 'Axum', source: 'axum/Cargo.toml', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Nested Cargo member parsing and Rust framework mappings deferred to P32.2.' },
+  ],
+  'actix/actix-web': [
+    { name: 'Actix Web', source: 'Cargo.toml', evidenceType: 'workspace-dependency', category: 'workspace-declaration', reason: '[workspace.dependencies] extraction and Rust framework mappings deferred to P32.2.' },
+    { name: 'Actix Web', source: 'actix-web/Cargo.toml', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Nested Cargo member parsing and Rust framework mappings deferred to P32.2.' },
+  ],
+  'rails/rails': [
+    { name: 'Rails', source: 'rails.gemspec', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Ruby Gemfile and .gemspec parsing deferred to P32.2.' },
+  ],
+  'sinatra/sinatra': [
+    { name: 'Sinatra', source: 'sinatra.gemspec', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Ruby Gemfile and .gemspec parsing deferred to P32.2.' },
+  ],
 });
 
 export function normalizeEvidenceKey(ev) {
@@ -131,19 +168,68 @@ export function scoreEvidenceSets(expectedList, actualList) {
   };
 }
 
-export function evaluateP32Results(corpusRepos, observedByRepo, expectedMap = EXPECTED_P32_EVIDENCE) {
+function classifyCategory(ev) {
+  if (ev.category) return ev.category;
+  if (ev.evidenceType === 'pep621-classifier') return 'framework-classifier';
+  if (ev.evidenceType === 'package-identity') return 'package-self-identity';
+  if (ev.evidenceType === 'workspace-dependency') return 'workspace-declaration';
+  return 'dependency-consumer';
+}
+
+function ratioPct(num, den) {
+  if (den <= 0) return null;
+  return Number(((num / den) * 100).toFixed(1));
+}
+
+function deriveCoverageStatus(detected, missed, knownGapCount, repos) {
+  if (repos === 0) return COVERAGE_STATUSES.INSUFFICIENT_EVIDENCE;
+  if (detected === 0 && knownGapCount > 0) return COVERAGE_STATUSES.KNOWN_GAP;
+  if (detected > 0 && (missed > 0 || knownGapCount > 0)) return COVERAGE_STATUSES.PARTIALLY_IMPLEMENTED;
+  if (detected > 0 && missed === 0 && knownGapCount === 0) return COVERAGE_STATUSES.IMPLEMENTED;
+  return COVERAGE_STATUSES.NOT_APPLICABLE;
+}
+
+export function evaluateP32Results(
+  corpusRepos,
+  observedByRepo,
+  expectedMap = EXPECTED_P32_EVIDENCE,
+  knownGapMap = KNOWN_GAP_EVIDENCE,
+) {
   const rows = [];
   let completeScans = 0;
   let incompleteScans = 0;
   let scanErrors = 0;
-  let mismatches = 0;
+  let evidenceMismatches = 0;
 
-  const categoryTotals = {
-    'dependency-consumer': { repos: 0, beforeDetected: 2, beforeMissed: 5, expectedRuntimeOrGo: 7, detected: 0, missed: 1, falsePositives: 0 },
-    'package-self-identity': { repos: 0, beforeDetected: 0, beforeMissed: 9, expected: 9, detected: 0, missed: 4, falsePositives: 0 },
-    'framework-classifier': { repos: 0, beforeDetected: 2, beforeMissed: 0, expected: 2, detected: 0, missed: 0, falsePositives: 0 },
-    'workspace-declaration': { repos: 0, status: 'not-implemented-yet', expected: 3, detected: 0, missed: 3, falsePositives: 0 },
-    'negative-control': { repos: 0, expected: 0, falsePositives: 0 },
+  const mkBucket = () => ({
+    repos: 0,
+    expectedImplemented: 0,
+    knownGaps: 0,
+    expectedTotal: 0,
+    detected: 0,
+    missedImplemented: 0,
+    unexpected: 0,
+    falsePositives: 0,
+  });
+
+  const categories = {
+    'dependency-consumer': mkBucket(),
+    'package-self-identity': mkBucket(),
+    'framework-classifier': mkBucket(),
+    'workspace-declaration': mkBucket(),
+    'negative-control': mkBucket(),
+  };
+
+  const roleCounts = {
+    runtime: 0,
+    dev: 0,
+    peer: 0,
+    optional: 0,
+    group: 0,
+    unclassified: 0,
+    'package-identity': 0,
+    'pep621-classifier': 0,
+    'workspace-dependency': 0,
   };
 
   for (const entry of corpusRepos) {
@@ -159,6 +245,7 @@ export function evaluateP32Results(corpusRepos, observedByRepo, expectedMap = EX
         complete: false,
         error: obs?.error ?? 'No scan result',
         detectedFrameworks: [],
+        knownGaps: knownGapMap[entry.repo] ?? [],
       });
       continue;
     }
@@ -174,39 +261,56 @@ export function evaluateP32Results(corpusRepos, observedByRepo, expectedMap = EX
         complete: false,
         limitations: obs.limitations ?? [],
         detectedFrameworks: [],
+        knownGaps: knownGapMap[entry.repo] ?? [],
       });
       continue;
     }
 
     completeScans += 1;
     const expected = expectedMap[entry.repo] ?? [];
+    const gaps = knownGapMap[entry.repo] ?? [];
     const check = scoreEvidenceSets(expected, obs.detectedFrameworks);
-    // Strict exact match for all repos except litestar where group names are verified cleanly.
-    const isMatch = entry.repo === 'litestar-org/litestar'
-      ? obs.detectedFrameworks.some((e) => e.name === 'Litestar' && e.evidenceType === 'package-identity')
-        && obs.detectedFrameworks.every((e) => e.name === 'Litestar' || e.name === 'Starlette')
-      : check.exact;
+    if (!check.exact) evidenceMismatches += 1;
 
-    if (!isMatch) mismatches += 1;
+    // Count primary repo membership in its category bucket.
+    if (categories[entry.evidenceCategory]) {
+      categories[entry.evidenceCategory].repos += 1;
+    }
 
-    const cat = categoryTotals[entry.evidenceCategory];
-    if (cat) cat.repos += 1;
-
-    // Count detected by actual evidence role (never inflate runtime consumer with dev/group).
+    // Derive role counts strictly from observed evidence on complete scans.
     for (const ev of obs.detectedFrameworks) {
+      if (ev.evidenceType === 'package-identity') roleCounts['package-identity'] += 1;
+      else if (ev.evidenceType === 'pep621-classifier') roleCounts['pep621-classifier'] += 1;
+      else if (ev.evidenceType === 'workspace-dependency') roleCounts['workspace-dependency'] += 1;
+      else if (ev.dependencyRole && ev.dependencyRole in roleCounts) roleCounts[ev.dependencyRole] += 1;
+    }
+
+    // Derive category totals directly from evidence tuples.
+    for (const ev of check.matched) {
+      const cat = classifyCategory(ev);
+      categories[cat].expectedImplemented += 1;
+      categories[cat].expectedTotal += 1;
+      categories[cat].detected += 1;
+    }
+    for (const ev of check.missed) {
+      const cat = classifyCategory(ev);
+      categories[cat].expectedImplemented += 1;
+      categories[cat].expectedTotal += 1;
+      categories[cat].missedImplemented += 1;
+    }
+    for (const ev of check.unexpected) {
       if (entry.evidenceCategory === 'negative-control') {
-        categoryTotals['negative-control'].falsePositives += 1;
-      } else if (ev.evidenceType === 'pep621-classifier') {
-        categoryTotals['framework-classifier'].detected += 1;
-      } else if (ev.evidenceType === 'package-identity') {
-        categoryTotals['package-self-identity'].detected += 1;
-      } else if (
-        ev.evidenceType === 'dependency' &&
-        (ev.dependencyRole === 'runtime' || ev.dependencyRole === 'unclassified') &&
-        ['gin-gonic/examples', 'laravel/laravel', 'slimphp/Slim-Skeleton', 'vercel/commerce', 'fastapi/fastapi'].includes(entry.repo)
-      ) {
-        categoryTotals['dependency-consumer'].detected += 1;
+        categories['negative-control'].unexpected += 1;
+        categories['negative-control'].falsePositives += 1;
+      } else {
+        const cat = classifyCategory(ev);
+        categories[cat].unexpected += 1;
       }
+    }
+    for (const gap of gaps) {
+      const cat = classifyCategory(gap);
+      categories[cat].knownGaps += 1;
+      categories[cat].expectedTotal += 1;
     }
 
     rows.push({
@@ -215,15 +319,68 @@ export function evaluateP32Results(corpusRepos, observedByRepo, expectedMap = EX
       ecosystem: entry.ecosystem,
       evidenceCategory: entry.evidenceCategory,
       ...(entry.secondaryEvidenceCategories ? { secondaryEvidenceCategories: entry.secondaryEvidenceCategories } : {}),
-      status: isMatch ? 'PASS' : 'EVIDENCE_MISMATCH',
+      status: check.exact ? (gaps.length > 0 ? 'KNOWN_GAP' : 'PASS') : 'EVIDENCE_MISMATCH',
+      regressionPassed: check.exact,
       complete: true,
       entriesScanned: obs.entriesScanned,
       packageManagers: obs.packageManagers ?? [],
       lockfiles: obs.lockfiles ?? [],
       detectedFrameworks: obs.detectedFrameworks,
-      ...(isMatch ? {} : { missed: check.missed, unexpected: check.unexpected }),
+      expectedEvidenceCount: expected.length,
+      matchedCount: check.matched.length,
+      missedCount: check.missed.length,
+      unexpectedCount: check.unexpected.length,
+      knownGaps: gaps,
+      ...(check.exact ? {} : { missed: check.missed, unexpected: check.unexpected }),
     });
   }
+
+  // Compute precision/recall and coverage status dynamically for every category.
+  const metricsByCategory = {};
+  let totalExpected = 0;
+  let totalDetected = 0;
+  let totalKnownGaps = 0;
+
+  for (const [name, b] of Object.entries(categories)) {
+    const totalMissed = b.missedImplemented + b.knownGaps;
+    const coverageStatus =
+      name === 'negative-control'
+        ? (b.falsePositives === 0 ? COVERAGE_STATUSES.IMPLEMENTED : COVERAGE_STATUSES.PARTIALLY_IMPLEMENTED)
+        : deriveCoverageStatus(b.detected, b.missedImplemented, b.knownGaps, b.repos);
+    totalExpected += b.expectedTotal;
+    totalDetected += b.detected;
+    totalKnownGaps += b.knownGaps;
+
+    metricsByCategory[name] = {
+      ...b,
+      totalMissed,
+      precisionPct: ratioPct(b.detected, b.detected + b.unexpected),
+      recallImplementedPct: ratioPct(b.detected, b.expectedImplemented),
+      recallTotalPct: ratioPct(b.detected, b.expectedTotal),
+      coverageStatus,
+    };
+  }
+
+  // Reconciliation invariant check.
+  if (completeScans + incompleteScans + scanErrors !== corpusRepos.length) {
+    throw new Error('Scan count reconciliation failed.');
+  }
+  for (const [name, m] of Object.entries(metricsByCategory)) {
+    if (name !== 'negative-control' && m.detected + m.totalMissed !== m.expectedTotal) {
+      throw new Error(`Category reconciliation failed for ${name}`);
+    }
+  }
+
+  const evidenceRegressionStatus =
+    scanErrors === 0 && incompleteScans === 0 && evidenceMismatches === 0 ? 'PASS' : 'FAIL';
+  const detectionCoverageStatus =
+    totalKnownGaps > 0
+      ? totalDetected > 0
+        ? COVERAGE_STATUSES.PARTIALLY_IMPLEMENTED
+        : COVERAGE_STATUSES.KNOWN_GAP
+      : totalExpected > 0 && totalDetected === totalExpected
+        ? COVERAGE_STATUSES.IMPLEMENTED
+        : COVERAGE_STATUSES.INSUFFICIENT_EVIDENCE;
 
   return {
     summary: {
@@ -231,10 +388,16 @@ export function evaluateP32Results(corpusRepos, observedByRepo, expectedMap = EX
       completeScans,
       incompleteScans,
       scanErrors,
-      evidenceMismatches: mismatches,
-      passed: scanErrors === 0 && incompleteScans === 0 && mismatches === 0,
+      evidenceMismatches,
+      totalExpected,
+      totalDetected,
+      totalKnownGaps,
+      evidenceRegressionStatus,
+      detectionCoverageStatus,
+      passed: evidenceRegressionStatus === 'PASS',
     },
-    metricsByCategory: categoryTotals,
+    roleCounts,
+    metricsByCategory,
     repositories: rows,
   };
 }
@@ -294,7 +457,9 @@ async function main() {
   const evaluation = evaluateP32Results(corpus.repositories, observedByRepo);
   const payload = {
     provenance,
-    milestone: 'P32.1.1',
+    milestone: 'P32.1.2',
+    methodologyNote:
+      'Manually selected real-world audit corpus across 7 ecosystems; not statistically representative of all GitHub repositories. Known gaps are separated from regression failures and counted as misses in coverage metrics.',
     excludedIncompleteOrBlocked: corpus.excludedIncompleteOrBlocked ?? [],
     ...evaluation,
   };
@@ -304,7 +469,13 @@ async function main() {
     await fs.writeFile(path.resolve(jsonOut), `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
   }
 
-  console.log(JSON.stringify({ provenance, summary: evaluation.summary, metricsByCategory: evaluation.metricsByCategory }, null, 2));
+  console.log(
+    JSON.stringify(
+      { provenance, summary: evaluation.summary, roleCounts: evaluation.roleCounts, metricsByCategory: evaluation.metricsByCategory },
+      null,
+      2,
+    ),
+  );
 
   if (!evaluation.summary.passed) {
     process.exitCode = 1;
