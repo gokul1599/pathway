@@ -1,0 +1,144 @@
+{
+  "vercel/swr": [
+    {
+      "name": "React",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "dev",
+      "category": "dependency-consumer"
+    },
+    {
+      "name": "React",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "peer",
+      "category": "dependency-consumer"
+    }
+  ],
+  "pmndrs/zustand": [
+    {
+      "name": "React",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "dev",
+      "category": "dependency-consumer"
+    },
+    {
+      "name": "React",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "peer",
+      "category": "dependency-consumer"
+    }
+  ],
+  "shadcn-ui/taxonomy": [
+    {
+      "name": "Next.js",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "runtime",
+      "category": "dependency-consumer"
+    },
+    {
+      "name": "React",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "runtime",
+      "category": "dependency-consumer"
+    }
+  ],
+  "sindresorhus/ky": [
+    {
+      "name": "Express",
+      "source": "package.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "dev",
+      "category": "dependency-consumer"
+    }
+  ],
+  "chalk/chalk": [],
+  "sanic-org/sanic": [],
+  "pallets/werkzeug": [],
+  "pytest-dev/pytest": [],
+  "celery/celery": [],
+  "pallets/click": [],
+  "gin-contrib/cors": [
+    {
+      "name": "Gin",
+      "source": "go.mod",
+      "evidenceType": "dependency",
+      "dependencyRole": "unclassified",
+      "category": "dependency-consumer"
+    }
+  ],
+  "gin-contrib/zap": [
+    {
+      "name": "Gin",
+      "source": "go.mod",
+      "evidenceType": "dependency",
+      "dependencyRole": "unclassified",
+      "category": "dependency-consumer"
+    }
+  ],
+  "stretchr/testify": [],
+  "joho/godotenv": [],
+  "sirupsen/logrus": [],
+  "rwf2/Rocket": [],
+  "actix/actix-extras": [],
+  "tower-rs/tower": [],
+  "dtolnay/anyhow": [],
+  "tokio-rs/mini-redis": [],
+  "spring-projects/spring-data-examples": [
+    {
+      "name": "Spring Boot",
+      "source": "pom.xml",
+      "evidenceType": "dependency",
+      "dependencyRole": "peer",
+      "category": "dependency-consumer"
+    }
+  ],
+  "FasterXML/jackson-core": [],
+  "qos-ch/slf4j": [],
+  "google/error-prone": [],
+  "junit-team/junit-framework": [],
+  "symfony/demo": [
+    {
+      "name": "Symfony",
+      "source": "composer.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "runtime",
+      "category": "dependency-consumer"
+    }
+  ],
+  "slimphp/Slim": [
+    {
+      "name": "Slim",
+      "source": "composer.json",
+      "evidenceType": "package-identity",
+      "category": "package-self-identity"
+    }
+  ],
+  "livewire/livewire": [
+    {
+      "name": "Laravel",
+      "source": "composer.json",
+      "evidenceType": "dependency",
+      "dependencyRole": "dev",
+      "category": "dependency-consumer"
+    }
+  ],
+  "Seldaek/monolog": [],
+  "briannesbitt/Carbon": [],
+  "hanami/hanami": [
+    {
+      "name": "Hanami",
+      "source": "hanami.gemspec",
+      "evidenceType": "package-identity",
+      "category": "package-self-identity"
+    }
+  ],
+  "rack/rack": [],
+  "faker-ruby/faker": [],
+  "thoughtbot/factory_bot": [],
+  "puma/puma": []
+}

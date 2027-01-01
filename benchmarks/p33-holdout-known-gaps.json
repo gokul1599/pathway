@@ -1,0 +1,20 @@
+{
+  "sanic-org/sanic": [
+    {
+      "name": "Sanic",
+      "source": "setup.py",
+      "evidenceType": "package-identity",
+      "category": "package-self-identity",
+      "reason": "Sanic pyproject.toml contains only [build-system] and [tool.ruff]; setup.py is not in Pathway metadata allowlist."
+    }
+  ],
+  "rwf2/Rocket": [
+    {
+      "name": "Rocket",
+      "source": "core/lib/Cargo.toml",
+      "evidenceType": "package-identity",
+      "category": "package-self-identity",
+      "reason": "Rocket crate lives in core/lib/ (directory basename \"lib\" does not match crate name \"rocket\")."
+    }
+  ]
+}
