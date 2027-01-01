@@ -347,9 +347,24 @@ test.describe('Pathway Dashboard E2E', () => {
     await expect(page.getByRole('img', { name: /readiness score 76 out of 100/i })).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-scan-report.png'), fullPage: true });
 
+    // Rubric explanation toggle
+    const rubricBtn = page.getByRole('button', { name: 'How Pathway calculates readiness' });
+    await expect(rubricBtn).toHaveAttribute('aria-expanded', 'false');
+    await rubricBtn.click();
+    await expect(rubricBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText(/Deterministic rubric v1\.0\.0 \(100 points total\)/i)).toBeVisible();
+
     // Expand all & Collapse all
     await page.getByRole('button', { name: 'Expand all readiness dimensions' }).click();
     await expect(page.getByText('+10: README present.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Scoring breakdown' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Supporting evidence' }).first()).toBeVisible();
+    await expect(
+      page.locator('a[href="https://github.com/owner/alpha/blob/abcdef1234567890abcdef1234567890abcdef12/README.md"]').first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('a[href="https://github.com/owner/alpha/blob/abcdef1234567890abcdef1234567890abcdef12/package.json"]').first(),
+    ).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '05-expanded-dimensions.png'), fullPage: true });
 
     // Switching to Repo B resets expanded state
