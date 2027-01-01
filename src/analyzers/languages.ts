@@ -9,11 +9,27 @@ export interface LanguageStat {
   readonly percentage: number;
 }
 
+export type FrameworkEvidenceType =
+  | 'dependency'
+  | 'pep621-classifier'
+  | 'package-identity'
+  | 'workspace-dependency';
+
+export type FrameworkDependencyRole =
+  | 'runtime'
+  | 'dev'
+  | 'peer'
+  | 'optional'
+  | 'group'
+  | 'unclassified';
+
 export interface FrameworkIndicator {
   readonly name: string;
   readonly source: string;
   readonly evidence: string;
-  readonly evidenceType?: 'dependency' | 'pep621-classifier';
+  readonly evidenceType?: FrameworkEvidenceType;
+  readonly dependencyRole?: FrameworkDependencyRole;
+  readonly dependencyGroup?: string;
 }
 
 export interface BuildSystemLocation {
@@ -118,13 +134,73 @@ const JS_FRAMEWORK_DEPS: readonly { readonly dep: string; readonly name: string 
   { dep: 'vue', name: 'Vue' },
   { dep: '@angular/core', name: 'Angular' },
   { dep: 'express', name: 'Express' },
+  { dep: 'fastify', name: 'Fastify' },
+  { dep: '@nestjs/core', name: 'NestJS' },
+];
+
+const JS_FRAMEWORK_IDENTITIES: readonly { readonly pkgName: string; readonly name: string }[] = [
+  { pkgName: 'fastify', name: 'Fastify' },
+  { pkgName: '@nestjs/core', name: 'NestJS' },
+];
+
+const JS_ROLE_FIELDS: readonly {
+  readonly field: 'dependencies' | 'devDependencies' | 'peerDependencies' | 'optionalDependencies';
+  readonly role: FrameworkDependencyRole;
+}[] = [
+  { field: 'dependencies', role: 'runtime' },
+  { field: 'devDependencies', role: 'dev' },
+  { field: 'peerDependencies', role: 'peer' },
+  { field: 'optionalDependencies', role: 'optional' },
 ];
 
 const PYTHON_FRAMEWORK_DEPS: readonly { readonly dep: string; readonly name: string }[] = [
   { dep: 'fastapi', name: 'FastAPI' },
   { dep: 'django', name: 'Django' },
   { dep: 'flask', name: 'Flask' },
+  { dep: 'starlette', name: 'Starlette' },
+  { dep: 'sanic', name: 'Sanic' },
+  { dep: 'litestar', name: 'Litestar' },
 ];
+
+const PYTHON_FRAMEWORK_IDENTITIES: readonly { readonly pkgName: string; readonly name: string }[] = [
+  { pkgName: 'litestar', name: 'Litestar' },
+];
+
+const PYTHON_FRAMEWORK_CLASSIFIERS: readonly { readonly classifier: string; readonly name: string }[] = [
+  { classifier: 'Framework :: Flask', name: 'Flask' },
+  { classifier: 'Framework :: Django', name: 'Django' },
+  { classifier: 'Framework :: FastAPI', name: 'FastAPI' },
+  { classifier: 'Framework :: Starlette', name: 'Starlette' },
+  { classifier: 'Framework :: Sanic', name: 'Sanic' },
+  { classifier: 'Framework :: Litestar', name: 'Litestar' },
+];
+
+const GO_FRAMEWORK_MODULES: readonly { readonly moduleBase: string; readonly name: string }[] = [
+  { moduleBase: 'github.com/gin-gonic/gin', name: 'Gin' },
+  { moduleBase: 'github.com/gofiber/fiber', name: 'Fiber' },
+  { moduleBase: 'github.com/labstack/echo', name: 'Echo' },
+];
+
+const GO_FRAMEWORK_IDENTITIES: readonly { readonly modulePath: string; readonly name: string }[] = [
+  { modulePath: 'github.com/gofiber/fiber/v2', name: 'Fiber' },
+  { modulePath: 'github.com/gofiber/fiber/v3', name: 'Fiber' },
+  { modulePath: 'github.com/labstack/echo/v4', name: 'Echo' },
+  { modulePath: 'github.com/labstack/echo/v5', name: 'Echo' },
+];
+
+const COMPOSER_FRAMEWORK_PACKAGES: readonly { readonly pkg: string; readonly name: string }[] = [
+  { pkg: 'laravel/framework', name: 'Laravel' },
+  { pkg: 'symfony/framework-bundle', name: 'Symfony' },
+  { pkg: 'slim/slim', name: 'Slim' },
+];
+
+function normalizePythonName(name: string): string {
+  return name.trim().toLowerCase().replace(/[-_.]+/g, '-');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 function detectLanguageForFile(fileName: string): string | undefined {
   const lower = fileName.toLowerCase();
@@ -139,23 +215,6 @@ function detectLanguageForFile(fileName: string): string | undefined {
   return EXTENSION_LANGUAGE_MAP[ext];
 }
 
-function collectPackageJsonDeps(raw: unknown): Set<string> {
-  const deps = new Set<string>();
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    return deps;
-  }
-  const record = raw as Record<string, unknown>;
-  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
-    const group = record[field];
-    if (typeof group === 'object' && group !== null && !Array.isArray(group)) {
-      for (const name of Object.keys(group)) {
-        deps.add(name.toLowerCase());
-      }
-    }
-  }
-  return deps;
-}
-
 function extractPythonDepNamesFromText(text: string): Set<string> {
   const names = new Set<string>();
   for (const rawLine of text.split(/\r?\n/)) {
@@ -168,20 +227,10 @@ function extractPythonDepNamesFromText(text: string): Set<string> {
     }
     const match = /^([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(line);
     if (match?.[1] !== undefined) {
-      names.add(match[1].toLowerCase());
+      names.add(normalizePythonName(match[1]));
     }
   }
   return names;
-}
-
-const PYTHON_FRAMEWORK_CLASSIFIERS: readonly { readonly classifier: string; readonly name: string }[] = [
-  { classifier: 'Framework :: Flask', name: 'Flask' },
-  { classifier: 'Framework :: Django', name: 'Django' },
-  { classifier: 'Framework :: FastAPI', name: 'FastAPI' },
-];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function extractPep508Name(entry: unknown): string | undefined {
@@ -189,29 +238,44 @@ function extractPep508Name(entry: unknown): string | undefined {
   const trimmed = entry.trim();
   if (trimmed.length === 0 || trimmed.includes('://') || trimmed.includes('@')) return undefined;
   const match = /^([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(trimmed);
-  return match?.[1]?.toLowerCase();
+  return match?.[1] !== undefined ? normalizePythonName(match[1]) : undefined;
+}
+
+interface PythonDepEvidence {
+  readonly dep: string;
+  readonly role: FrameworkDependencyRole;
+  readonly group?: string;
+  readonly origin: string;
 }
 
 function extractPythonInfoFromPyproject(text: string): {
-  deps: Set<string>;
+  depEvidences: PythonDepEvidence[];
   classifiers: string[];
+  identities: Array<{ name: string; sourceField: string }>;
 } {
-  const deps = new Set<string>();
+  const depEvidences: PythonDepEvidence[] = [];
   const classifiers: string[] = [];
+  const identities: Array<{ name: string; sourceField: string }> = [];
+
   let parsed: Record<string, unknown>;
   try {
     const raw = parseToml(text);
     parsed = isRecord(raw) ? raw : {};
   } catch {
-    return { deps, classifiers };
+    return { depEvidences, classifiers, identities };
   }
 
   const project = isRecord(parsed['project']) ? parsed['project'] : undefined;
   if (project !== undefined) {
+    if (typeof project['name'] === 'string' && project['name'].trim().length > 0) {
+      identities.push({ name: project['name'].trim(), sourceField: 'project.name' });
+    }
     if (Array.isArray(project['dependencies'])) {
       for (const item of project['dependencies']) {
         const name = extractPep508Name(item);
-        if (name !== undefined) deps.add(name);
+        if (name !== undefined) {
+          depEvidences.push({ dep: name, role: 'runtime', origin: 'project.dependencies' });
+        }
       }
     }
     if (Array.isArray(project['classifiers'])) {
@@ -221,28 +285,140 @@ function extractPythonInfoFromPyproject(text: string): {
         }
       }
     }
-  }
-
-  const tool = isRecord(parsed['tool']) ? parsed['tool'] : undefined;
-  const poetry = tool !== undefined && isRecord(tool['poetry']) ? tool['poetry'] : undefined;
-  if (poetry !== undefined) {
-    if (isRecord(poetry['dependencies'])) {
-      for (const key of Object.keys(poetry['dependencies'])) {
-        if (key.toLowerCase() !== 'python') deps.add(key.toLowerCase());
-      }
-    }
-    if (isRecord(poetry['group'])) {
-      for (const group of Object.values(poetry['group'])) {
-        if (isRecord(group) && isRecord(group['dependencies'])) {
-          for (const key of Object.keys(group['dependencies'])) {
-            deps.add(key.toLowerCase());
+    if (isRecord(project['optional-dependencies'])) {
+      for (const [extraName, entries] of Object.entries(project['optional-dependencies'])) {
+        if (!Array.isArray(entries)) continue;
+        for (const item of entries) {
+          const name = extractPep508Name(item);
+          if (name !== undefined) {
+            depEvidences.push({
+              dep: name,
+              role: 'optional',
+              group: extraName,
+              origin: `project.optional-dependencies.${extraName}`,
+            });
           }
         }
       }
     }
   }
 
-  return { deps, classifiers };
+  // PEP 735 named dependency groups (safely ignore `{ include-group = "..." }` objects).
+  if (isRecord(parsed['dependency-groups'])) {
+    for (const [groupName, entries] of Object.entries(parsed['dependency-groups'])) {
+      if (!Array.isArray(entries)) continue;
+      for (const item of entries) {
+        const name = extractPep508Name(item);
+        if (name !== undefined) {
+          depEvidences.push({
+            dep: name,
+            role: 'group',
+            group: groupName,
+            origin: `dependency-groups.${groupName}`,
+          });
+        }
+      }
+    }
+  }
+
+  const tool = isRecord(parsed['tool']) ? parsed['tool'] : undefined;
+  const poetry = tool !== undefined && isRecord(tool['poetry']) ? tool['poetry'] : undefined;
+  if (poetry !== undefined) {
+    if (typeof poetry['name'] === 'string' && poetry['name'].trim().length > 0) {
+      identities.push({ name: poetry['name'].trim(), sourceField: 'tool.poetry.name' });
+    }
+    if (isRecord(poetry['dependencies'])) {
+      for (const key of Object.keys(poetry['dependencies'])) {
+        if (key.toLowerCase() !== 'python') {
+          depEvidences.push({
+            dep: normalizePythonName(key),
+            role: 'runtime',
+            origin: 'tool.poetry.dependencies',
+          });
+        }
+      }
+    }
+    if (isRecord(poetry['dev-dependencies'])) {
+      for (const key of Object.keys(poetry['dev-dependencies'])) {
+        depEvidences.push({
+          dep: normalizePythonName(key),
+          role: 'dev',
+          origin: 'tool.poetry.dev-dependencies',
+        });
+      }
+    }
+    if (isRecord(poetry['group'])) {
+      for (const [groupName, group] of Object.entries(poetry['group'])) {
+        if (isRecord(group) && isRecord(group['dependencies'])) {
+          for (const key of Object.keys(group['dependencies'])) {
+            depEvidences.push({
+              dep: normalizePythonName(key),
+              role: 'group',
+              group: groupName,
+              origin: `tool.poetry.group.${groupName}.dependencies`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return { depEvidences, classifiers, identities };
+}
+
+function parseGoModForFrameworks(text: string): {
+  modulePath?: string;
+  requires: Array<{ module: string; version: string }>;
+} {
+  let modulePath: string | undefined;
+  const requires: Array<{ module: string; version: string }> = [];
+  let inRequireBlock = false;
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const withoutComment = rawLine.split('//')[0]?.trim() ?? '';
+    if (withoutComment.length === 0) continue;
+
+    if (inRequireBlock) {
+      if (withoutComment === ')') {
+        inRequireBlock = false;
+        continue;
+      }
+      const parts = withoutComment.split(/\s+/);
+      if (parts[0] !== undefined && parts[1] !== undefined) {
+        requires.push({ module: parts[0], version: parts[1] });
+      }
+      continue;
+    }
+
+    const moduleMatch = /^module\s+(\S+)/.exec(withoutComment);
+    if (moduleMatch?.[1] !== undefined && modulePath === undefined) {
+      modulePath = moduleMatch[1];
+      continue;
+    }
+
+    if (/^require\s*\($/.test(withoutComment)) {
+      inRequireBlock = true;
+      continue;
+    }
+
+    const singleMatch = /^require\s+(\S+)\s+(\S+)/.exec(withoutComment);
+    if (singleMatch?.[1] !== undefined && singleMatch[2] !== undefined) {
+      requires.push({ module: singleMatch[1], version: singleMatch[2] });
+    }
+  }
+
+  if (inRequireBlock) {
+    return { ...(modulePath !== undefined ? { modulePath } : {}), requires: [] };
+  }
+
+  return { ...(modulePath !== undefined ? { modulePath } : {}), requires };
+}
+
+function matchesGoModuleBase(mod: string, base: string): boolean {
+  if (mod === base) return true;
+  if (!mod.startsWith(`${base}/v`)) return false;
+  const suffix = mod.slice(base.length + 2);
+  return /^\d+$/.test(suffix);
 }
 
 export const languagesAnalyzer: Analyzer = {
@@ -315,10 +491,17 @@ export const languagesAnalyzer: Analyzer = {
         : undefined;
 
     const frameworks: FrameworkIndicator[] = [];
-    const seenFrameworks = new Set<string>();
+    const seenIndicators = new Set<string>();
     const addFramework = (indicator: FrameworkIndicator): void => {
-      if (!seenFrameworks.has(indicator.name)) {
-        seenFrameworks.add(indicator.name);
+      const key = [
+        indicator.name,
+        indicator.source,
+        indicator.evidenceType ?? '',
+        indicator.dependencyRole ?? '',
+        indicator.dependencyGroup ?? '',
+      ].join('|');
+      if (!seenIndicators.has(key)) {
+        seenIndicators.add(key);
         frameworks.push(indicator);
       }
     };
@@ -329,19 +512,41 @@ export const languagesAnalyzer: Analyzer = {
         .map((e) => [e.relativePath.toLowerCase(), e.relativePath]),
     );
 
+    // 1. JavaScript / TypeScript (package.json)
     const rootPackageJson = filesByLowerPath.get('package.json');
     if (rootPackageJson !== undefined) {
       try {
         const rawPkg = await readContextJson(context, rootPackageJson);
-        const deps = collectPackageJsonDeps(rawPkg);
-        for (const candidate of JS_FRAMEWORK_DEPS) {
-          if (deps.has(candidate.dep)) {
-            addFramework({
-              name: candidate.name,
-              source: rootPackageJson,
-              evidence: `Listed in ${rootPackageJson} dependencies (${candidate.dep})`,
-              evidenceType: 'dependency',
-            });
+        if (isRecord(rawPkg)) {
+          if (typeof rawPkg['name'] === 'string') {
+            const normalizedName = rawPkg['name'].trim().toLowerCase();
+            for (const identity of JS_FRAMEWORK_IDENTITIES) {
+              if (normalizedName === identity.pkgName) {
+                addFramework({
+                  name: identity.name,
+                  source: rootPackageJson,
+                  evidence: `Package identity declared in ${rootPackageJson} name (${rawPkg['name'].trim()})`,
+                  evidenceType: 'package-identity',
+                });
+              }
+            }
+          }
+
+          for (const { field, role } of JS_ROLE_FIELDS) {
+            const group = rawPkg[field];
+            if (!isRecord(group)) continue;
+            const depKeys = new Set(Object.keys(group).map((k) => k.toLowerCase()));
+            for (const candidate of JS_FRAMEWORK_DEPS) {
+              if (depKeys.has(candidate.dep)) {
+                addFramework({
+                  name: candidate.name,
+                  source: rootPackageJson,
+                  evidence: `Listed in ${rootPackageJson} ${field} (${candidate.dep})`,
+                  evidenceType: 'dependency',
+                  dependencyRole: role,
+                });
+              }
+            }
           }
         }
       } catch {
@@ -349,13 +554,33 @@ export const languagesAnalyzer: Analyzer = {
       }
     }
 
+    // 2. Python (pyproject.toml)
     const rootPyproject = filesByLowerPath.get('pyproject.toml');
     if (rootPyproject !== undefined) {
       try {
         const text = await readContextText(context, rootPyproject);
-        const { deps, classifiers } = extractPythonInfoFromPyproject(text);
+        const { depEvidences, classifiers, identities } = extractPythonInfoFromPyproject(text);
+
+        for (const idEntry of identities) {
+          const normalized = normalizePythonName(idEntry.name);
+          for (const candidate of PYTHON_FRAMEWORK_IDENTITIES) {
+            if (normalized === candidate.pkgName) {
+              addFramework({
+                name: candidate.name,
+                source: rootPyproject,
+                evidence: `Package identity declared in ${rootPyproject} ${idEntry.sourceField} (${idEntry.name})`,
+                evidenceType: 'package-identity',
+              });
+            }
+          }
+        }
+
         for (const candidate of PYTHON_FRAMEWORK_CLASSIFIERS) {
-          if (classifiers.some((c) => c === candidate.classifier || c.startsWith(`${candidate.classifier} ::`))) {
+          if (
+            classifiers.some(
+              (c) => c === candidate.classifier || c.startsWith(`${candidate.classifier} ::`),
+            )
+          ) {
             addFramework({
               name: candidate.name,
               source: rootPyproject,
@@ -364,14 +589,19 @@ export const languagesAnalyzer: Analyzer = {
             });
           }
         }
-        for (const candidate of PYTHON_FRAMEWORK_DEPS) {
-          if (deps.has(candidate.dep)) {
-            addFramework({
-              name: candidate.name,
-              source: rootPyproject,
-              evidence: `Listed in ${rootPyproject} dependencies (${candidate.dep})`,
-              evidenceType: 'dependency',
-            });
+
+        for (const depEv of depEvidences) {
+          for (const candidate of PYTHON_FRAMEWORK_DEPS) {
+            if (depEv.dep === candidate.dep) {
+              addFramework({
+                name: candidate.name,
+                source: rootPyproject,
+                evidence: `Listed in ${rootPyproject} ${depEv.origin} (${candidate.dep})`,
+                evidenceType: 'dependency',
+                dependencyRole: depEv.role,
+                ...(depEv.group !== undefined ? { dependencyGroup: depEv.group } : {}),
+              });
+            }
           }
         }
       } catch {
@@ -379,6 +609,7 @@ export const languagesAnalyzer: Analyzer = {
       }
     }
 
+    // 3. Python (requirements.txt)
     const rootRequirements = filesByLowerPath.get('requirements.txt');
     if (rootRequirements !== undefined) {
       try {
@@ -391,7 +622,95 @@ export const languagesAnalyzer: Analyzer = {
               source: rootRequirements,
               evidence: `Listed in ${rootRequirements} (${candidate.dep})`,
               evidenceType: 'dependency',
+              dependencyRole: 'unclassified',
             });
+          }
+        }
+      } catch {
+        // Malformed or unreadable metadata files are reported by the dependency analyzer.
+      }
+    }
+
+    // 4. Go (go.mod)
+    const rootGoMod = filesByLowerPath.get('go.mod');
+    if (rootGoMod !== undefined) {
+      try {
+        const text = await readContextText(context, rootGoMod);
+        const { modulePath, requires } = parseGoModForFrameworks(text);
+
+        if (modulePath !== undefined) {
+          for (const identity of GO_FRAMEWORK_IDENTITIES) {
+            if (modulePath === identity.modulePath) {
+              addFramework({
+                name: identity.name,
+                source: rootGoMod,
+                evidence: `Go module identity declared in ${rootGoMod} (${modulePath})`,
+                evidenceType: 'package-identity',
+              });
+            }
+          }
+        }
+
+        for (const req of requires) {
+          for (const candidate of GO_FRAMEWORK_MODULES) {
+            if (matchesGoModuleBase(req.module, candidate.moduleBase)) {
+              addFramework({
+                name: candidate.name,
+                source: rootGoMod,
+                evidence: `Listed in ${rootGoMod} require (${req.module} ${req.version})`,
+                evidenceType: 'dependency',
+                dependencyRole: 'unclassified',
+              });
+            }
+          }
+        }
+      } catch {
+        // Malformed or unreadable metadata files are reported by the dependency analyzer.
+      }
+    }
+
+    // 5. PHP (composer.json)
+    const rootComposerJson = filesByLowerPath.get('composer.json');
+    if (rootComposerJson !== undefined) {
+      try {
+        const rawComposer = await readContextJson(context, rootComposerJson);
+        if (isRecord(rawComposer)) {
+          if (typeof rawComposer['name'] === 'string') {
+            const normalizedName = rawComposer['name'].trim().toLowerCase();
+            for (const candidate of COMPOSER_FRAMEWORK_PACKAGES) {
+              if (normalizedName === candidate.pkg) {
+                addFramework({
+                  name: candidate.name,
+                  source: rootComposerJson,
+                  evidence: `Package identity declared in ${rootComposerJson} name (${rawComposer['name'].trim()})`,
+                  evidenceType: 'package-identity',
+                });
+              }
+            }
+          }
+
+          const composerFields: readonly {
+            readonly field: 'require' | 'require-dev';
+            readonly role: FrameworkDependencyRole;
+          }[] = [
+            { field: 'require', role: 'runtime' },
+            { field: 'require-dev', role: 'dev' },
+          ];
+          for (const { field, role } of composerFields) {
+            const group = rawComposer[field];
+            if (!isRecord(group)) continue;
+            const depKeys = new Set(Object.keys(group).map((k) => k.toLowerCase()));
+            for (const candidate of COMPOSER_FRAMEWORK_PACKAGES) {
+              if (depKeys.has(candidate.pkg)) {
+                addFramework({
+                  name: candidate.name,
+                  source: rootComposerJson,
+                  evidence: `Listed in ${rootComposerJson} ${field} (${candidate.pkg})`,
+                  evidenceType: 'dependency',
+                  dependencyRole: role,
+                });
+              }
+            }
           }
         }
       } catch {
@@ -418,14 +737,15 @@ export const languagesAnalyzer: Analyzer = {
         'Framework detections are static indicators from allowlisted metadata files, not guaranteed proof of runtime usage.',
     };
 
+    const uniqueNames = [...new Set(frameworks.map((f) => f.name))];
     const findings: Finding[] = [];
-    if (frameworks.length > 0) {
+    if (uniqueNames.length > 0) {
       findings.push({
         id: 'languages-framework-indicators',
         severity: 'info',
         category: 'languages',
         title: 'Framework indicators detected',
-        message: `Static metadata indicators found for: ${frameworks.map((f) => f.name).join(', ')}. These are indicators, not guaranteed proof of runtime usage.`,
+        message: `Static metadata indicators found for: ${uniqueNames.join(', ')}. These are indicators, not guaranteed proof of runtime usage.`,
       });
     }
 

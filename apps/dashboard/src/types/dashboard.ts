@@ -8,7 +8,9 @@ export interface DashboardFrameworkIndicator {
   readonly name: string;
   readonly source: string;
   readonly evidence: string;
-  readonly evidenceType?: 'dependency' | 'pep621-classifier';
+  readonly evidenceType?: 'dependency' | 'pep621-classifier' | 'package-identity' | 'workspace-dependency';
+  readonly dependencyRole?: 'runtime' | 'dev' | 'peer' | 'optional' | 'group' | 'unclassified';
+  readonly dependencyGroup?: string;
 }
 
 export interface DashboardBuildSystemLocation {

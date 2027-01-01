@@ -5,13 +5,17 @@ on:
   push:
     paths:
       - 'benchmarks/p30-gold-benchmark.json'
+      - 'benchmarks/p32-detection-coverage-corpus.json'
       - 'scripts/run-accuracy-benchmark.mjs'
+      - 'scripts/run-p32-1-framework-evaluation.mjs'
       - 'src/github/**'
       - 'src/analyzers/**'
   pull_request:
     paths:
       - 'benchmarks/p30-gold-benchmark.json'
+      - 'benchmarks/p32-detection-coverage-corpus.json'
       - 'scripts/run-accuracy-benchmark.mjs'
+      - 'scripts/run-p32-1-framework-evaluation.mjs'
       - 'src/github/**'
       - 'src/analyzers/**'
 
@@ -34,20 +38,37 @@ jobs:
       - name: Install dependencies and build
         run: npm ci && npm run build
 
-      - name: Run live 25-repository accuracy benchmark
+      - name: Run P30 legacy stable-field regression lane (frameworks skipped transparently)
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node scripts/run-accuracy-benchmark.mjs \
-            --json-out benchmark-results.json \
-            --md-out benchmark-report.md
+            --fields primaryLanguage,packageManagers,manifests,lockfiles \
+            --json-out p30-legacy-regression-results.json \
+            --md-out p30-legacy-regression-report.md
 
-      - name: Upload benchmark artifacts
+      - name: Run P32 evidence-aware framework evaluation lane
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/run-p32-1-framework-evaluation.mjs \
+            --json-out p32-evidence-evaluation-results.json
+
+      - name: Upload P30 legacy regression artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: accuracy-benchmark-results
+          name: p30-legacy-regression-results
           path: |
-            benchmark-results.json
-            benchmark-report.md
+            p30-legacy-regression-results.json
+            p30-legacy-regression-report.md
+          retention-days: 14
+
+      - name: Upload P32 evidence-aware evaluation artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: p32-evidence-evaluation-results
+          path: |
+            p32-evidence-evaluation-results.json
           retention-days: 14

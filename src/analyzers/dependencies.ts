@@ -51,6 +51,7 @@ const LOCKFILE_TO_MANAGER: readonly { readonly file: string; readonly manager: s
   { file: 'uv.lock', manager: 'uv', ecosystem: 'python' },
   { file: 'cargo.lock', manager: 'Cargo', ecosystem: 'rust' },
   { file: 'go.sum', manager: 'Go modules', ecosystem: 'go' },
+  { file: 'composer.lock', manager: 'Composer', ecosystem: 'php' },
 ];
 
 const KNOWN_MANIFEST_NAMES = new Set([
@@ -625,6 +626,48 @@ export const dependenciesAnalyzer: Analyzer = {
           manifestPath: goModPath,
           ecosystem: 'go',
           parseMode: 'line-parser',
+          error,
+        });
+      }
+    }
+
+    const composerPath = rootFilesByLower.get('composer.json');
+    if (composerPath !== undefined) {
+      detectedManagers.add('Composer');
+      try {
+        const raw = await readContextJson(context, composerPath);
+        const deps: string[] = [];
+        const devDeps: string[] = [];
+        if (isRecord(raw)) {
+          if (isRecord(raw['require'])) {
+            for (const key of Object.keys(raw['require'])) {
+              deps.push(key.toLowerCase());
+            }
+          }
+          if (isRecord(raw['require-dev'])) {
+            for (const key of Object.keys(raw['require-dev'])) {
+              devDeps.push(key.toLowerCase());
+            }
+          }
+        }
+        const cappedDeps = capNames(deps);
+        const cappedDev = capNames(devDeps);
+        parsedManifests.push({
+          path: composerPath,
+          ecosystem: 'php',
+          parseMode: 'json',
+          dependencyCount: new Set(deps).size,
+          devDependencyCount: new Set(devDeps).size,
+          dependencies: cappedDeps.list,
+          devDependencies: cappedDev.list,
+          truncatedNames: cappedDeps.truncated || cappedDev.truncated,
+        });
+      } catch (error) {
+        recordManifestParseError(parsedManifests, findings, {
+          id: 'deps-composer-json-parse-error',
+          manifestPath: composerPath,
+          ecosystem: 'php',
+          parseMode: 'json',
           error,
         });
       }

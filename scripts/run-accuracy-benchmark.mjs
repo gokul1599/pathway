@@ -276,9 +276,34 @@ export function summarizeCounts({ tp, fp, fn, exact, total }) {
   };
 }
 
-export function evaluateBenchmarkRows(entries, actualByRepo) {
+export function resolveEvaluatedFields(requestedFields) {
+  if (requestedFields === undefined || requestedFields === null || requestedFields.length === 0) {
+    return { evaluatedFields: [...BENCHMARK_FIELDS], skippedFields: [] };
+  }
+  const normalized = [];
+  for (const raw of requestedFields) {
+    const field = String(raw).trim();
+    if (!SUPPORTED_FIELD_SET.has(field)) {
+      throw new Error(`Unsupported benchmark field in --fields: "${field}".`);
+    }
+    if (!normalized.includes(field)) {
+      normalized.push(field);
+    }
+  }
+  if (normalized.length === 0) {
+    throw new Error('At least one supported benchmark field must be selected.');
+  }
+  const selectedSet = new Set(normalized);
+  return {
+    evaluatedFields: normalized,
+    skippedFields: BENCHMARK_FIELDS.filter((f) => !selectedSet.has(f)),
+  };
+}
+
+export function evaluateBenchmarkRows(entries, actualByRepo, options = {}) {
+  const { evaluatedFields, skippedFields } = resolveEvaluatedFields(options.fields);
   const totals = Object.fromEntries(
-    BENCHMARK_FIELDS.map((f) => [f, { tp: 0, fp: 0, fn: 0, exact: 0, total: 0 }]),
+    evaluatedFields.map((f) => [f, { tp: 0, fp: 0, fn: 0, exact: 0, total: 0 }]),
   );
   const rows = [];
   let scanErrorCount = 0;
@@ -337,7 +362,7 @@ export function evaluateBenchmarkRows(entries, actualByRepo) {
     }
 
     const diffs = {};
-    for (const field of BENCHMARK_FIELDS) {
+    for (const field of evaluatedFields) {
       const expList = Array.isArray(entry.expected[field])
         ? entry.expected[field]
         : entry.expected[field]
@@ -384,19 +409,23 @@ export function evaluateBenchmarkRows(entries, actualByRepo) {
   }
 
   const summary = Object.fromEntries(
-    BENCHMARK_FIELDS.map((f) => [f, summarizeCounts(totals[f])]),
+    evaluatedFields.map((f) => [f, summarizeCounts(totals[f])]),
   );
-  summary.frameworks = {
-    ...summary.frameworks,
-    positiveExampleRepos: positiveFrameworkRepos,
-    positiveFrameworkInstances,
-  };
+  if (summary.frameworks !== undefined) {
+    summary.frameworks = {
+      ...summary.frameworks,
+      positiveExampleRepos: positiveFrameworkRepos,
+      positiveFrameworkInstances,
+    };
+  }
 
   const apiScanSuccessCount = completeScanCount + incompleteScanCount;
   const completeScanCoveragePct =
     entries.length > 0 ? Number(((completeScanCount / entries.length) * 100).toFixed(1)) : 0;
 
   return {
+    evaluatedFields,
+    skippedFields,
     totalRepos: entries.length,
     apiScanSuccessCount,
     completeScanCount,
@@ -445,6 +474,10 @@ export function renderMarkdownReport(def, result, meta = {}) {
     `- **Incomplete scans (excluded from metrics):** \`${result.incompleteScanCount}\``,
     `- **Scan errors:** \`${result.scanErrorCount}\``,
     `- **Detection mismatches (field-level / repos):** \`${result.mismatchCount}\` / \`${result.detectionMismatchRepos}\``,
+    `- **Evaluated fields:** \`${(result.evaluatedFields ?? BENCHMARK_FIELDS).join(', ')}\``,
+    ...(Array.isArray(result.skippedFields) && result.skippedFields.length > 0
+      ? [`- **Skipped fields (NOT evaluated or reported as passing):** \`${result.skippedFields.join(', ')}\``]
+      : []),
     `- **Gate status:** **${result.passed ? 'PASS' : 'FAIL'}**`,
     '',
     '> Manually curated sample — not statistically representative of all GitHub repositories. Incomplete scans are excluded from accuracy metrics and always fail the quality gate.',
@@ -454,7 +487,7 @@ export function renderMarkdownReport(def, result, meta = {}) {
     '| Field | TP | FP | FN | Precision | Recall | F1 | Exact-Match | Support Note |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |',
   ];
-  for (const field of BENCHMARK_FIELDS) {
+  for (const field of result.evaluatedFields ?? BENCHMARK_FIELDS) {
     const s = result.summary[field];
     const note =
       field === 'frameworks'
@@ -606,6 +639,10 @@ async function main() {
     return idx >= 0 ? args[idx + 1] : undefined;
   };
   const shouldRunRegressions = args.includes('--run-regressions');
+  const fieldsArg = getArg('--fields');
+  const requestedFields = fieldsArg
+    ? fieldsArg.split(',').map((s) => s.trim()).filter(Boolean)
+    : undefined;
   const benchmarkPath = path.resolve(getArg('--benchmark') ?? 'benchmarks/p30-gold-benchmark.json');
   const jsonOut = getArg('--json-out');
   const mdOut = getArg('--md-out');
@@ -663,7 +700,7 @@ async function main() {
       };
 
   const provenance = collectProvenance(def);
-  const result = evaluateBenchmarkRows(def.repositories, actualByRepo);
+  const result = evaluateBenchmarkRows(def.repositories, actualByRepo, { fields: requestedFields });
   const regressionsFailed = shouldRunRegressions && [
     ...regressionResults.security,
     ...regressionResults.completeness,
@@ -700,6 +737,8 @@ async function main() {
     JSON.stringify(
       {
         provenance,
+        evaluatedFields: result.evaluatedFields,
+        skippedFields: result.skippedFields,
         totalRepos: result.totalRepos,
         apiScanSuccessCount: result.apiScanSuccessCount,
         completeScanCount: result.completeScanCount,
