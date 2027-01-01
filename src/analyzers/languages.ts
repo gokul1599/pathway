@@ -905,10 +905,13 @@ export const languagesAnalyzer: Analyzer = {
                 if (!isSafeCargoMemberPath(dirPath)) return false;
                 return memberPatterns.some((pat) => matchesCargoWorkspacePattern(dirPath, pat));
               })
-              .sort((a, b) => a.localeCompare(b));
+              .sort((a, b) => {
+                const depthDiff = a.split('/').length - b.split('/').length;
+                return depthDiff !== 0 ? depthDiff : a.localeCompare(b);
+              });
 
-            // Conservatively cap workspace member manifest reads so remote metadata limits are respected.
-            const MAX_WORKSPACE_MEMBER_MANIFESTS = 25;
+            // Conservatively cap workspace member manifest reads so remote maxMetadataFiles (20) is never exhausted.
+            const MAX_WORKSPACE_MEMBER_MANIFESTS = 10;
             for (const memberCargoPath of matchedMembers.slice(0, MAX_WORKSPACE_MEMBER_MANIFESTS)) {
               const memberDir = path.posix.dirname(memberCargoPath);
               const memberBase = path.posix.basename(memberDir).toLowerCase();
