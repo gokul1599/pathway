@@ -2,6 +2,13 @@ import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
 import { readContextJson, readContextText } from './io.js';
+import {
+  isSafeCargoMemberPath,
+  matchesCargoWorkspacePattern,
+  parseGemfile,
+  parseGemspecIdentity,
+  parsePomXml,
+} from './parsers.js';
 
 export interface LanguageStat {
   readonly language: string;
@@ -192,6 +199,18 @@ const COMPOSER_FRAMEWORK_PACKAGES: readonly { readonly pkg: string; readonly nam
   { pkg: 'laravel/framework', name: 'Laravel' },
   { pkg: 'symfony/framework-bundle', name: 'Symfony' },
   { pkg: 'slim/slim', name: 'Slim' },
+];
+
+const RUST_FRAMEWORK_CRATES: readonly { readonly crate: string; readonly name: string }[] = [
+  { crate: 'axum', name: 'Axum' },
+  { crate: 'actix-web', name: 'Actix Web' },
+  { crate: 'rocket', name: 'Rocket' },
+];
+
+const RUBY_FRAMEWORK_GEMS: readonly { readonly gem: string; readonly name: string }[] = [
+  { gem: 'rails', name: 'Rails' },
+  { gem: 'sinatra', name: 'Sinatra' },
+  { gem: 'hanami', name: 'Hanami' },
 ];
 
 function normalizePythonName(name: string): string {
@@ -715,6 +734,258 @@ export const languagesAnalyzer: Analyzer = {
         }
       } catch {
         // Malformed or unreadable metadata files are reported by the dependency analyzer.
+      }
+    }
+
+    // 6. Java / Maven (pom.xml)
+    const rootPomXml = filesByLowerPath.get('pom.xml');
+    if (rootPomXml !== undefined) {
+      try {
+        const text = await readContextText(context, rootPomXml);
+        const pom = parsePomXml(text);
+        const hasSpringBootDep = pom.dependencies.some(
+          (d) =>
+            d.section === 'dependencies' &&
+            (d.groupId === 'org.springframework.boot' ||
+              d.artifactId.startsWith('spring-boot-starter')),
+        );
+        if (hasSpringBootDep) {
+          for (const dep of pom.dependencies) {
+            if (dep.section !== 'dependencies') continue;
+            const isSpring =
+              dep.groupId === 'org.springframework.boot' ||
+              dep.artifactId.startsWith('spring-boot-starter');
+            if (!isSpring) continue;
+            const role: FrameworkDependencyRole =
+              dep.optional
+                ? 'optional'
+                : dep.scope === 'test'
+                  ? 'dev'
+                  : dep.scope === 'provided'
+                    ? 'peer'
+                    : 'runtime';
+            addFramework({
+              name: 'Spring Boot',
+              source: rootPomXml,
+              evidence: `Listed in ${rootPomXml} dependencies (${dep.groupId}:${dep.artifactId}, scope=${dep.scope})`,
+              evidenceType: 'dependency',
+              dependencyRole: role,
+            });
+            break;
+          }
+        } else if (pom.modules.length > 0) {
+          const hasSpringProp = Object.keys(pom.properties).some((k) =>
+            k.toLowerCase().includes('spring-boot'),
+          );
+          const hasSpringDm = pom.dependencies.some(
+            (d) =>
+              d.section === 'dependencyManagement' &&
+              (d.groupId === 'org.springframework.boot' ||
+                d.artifactId.startsWith('spring-boot')),
+          );
+          const hasSpringParent =
+            pom.parent?.groupId === 'org.springframework.boot' ||
+            (pom.parent?.artifactId?.startsWith('spring-boot') ?? false);
+          if (hasSpringProp || hasSpringDm || hasSpringParent) {
+            addFramework({
+              name: 'Spring Boot',
+              source: rootPomXml,
+              evidence: `Maven multi-module workspace declares Spring Boot metadata in ${rootPomXml}`,
+              evidenceType: 'workspace-dependency',
+            });
+          }
+        }
+      } catch {
+        // Malformed or unsafe XML is reported safely by dependenciesAnalyzer.
+      }
+    }
+
+    // 7. Rust / Cargo (Cargo.toml + workspace members)
+    const rootCargoToml = filesByLowerPath.get('cargo.toml');
+    if (rootCargoToml !== undefined) {
+      try {
+        const text = await readContextText(context, rootCargoToml);
+        const parsed = parseToml(text);
+        if (isRecord(parsed)) {
+          const rootPkg = isRecord(parsed['package']) ? parsed['package'] : undefined;
+          if (rootPkg !== undefined && typeof rootPkg['name'] === 'string') {
+            const pkgName = rootPkg['name'].trim().toLowerCase();
+            for (const candidate of RUST_FRAMEWORK_CRATES) {
+              if (pkgName === candidate.crate) {
+                addFramework({
+                  name: candidate.name,
+                  source: rootCargoToml,
+                  evidence: `Package identity declared in ${rootCargoToml} (${rootPkg['name'].trim()})`,
+                  evidenceType: 'package-identity',
+                });
+              }
+            }
+          }
+
+          const addCargoDeps = (
+            table: unknown,
+            source: string,
+            role: FrameworkDependencyRole,
+            evidenceType: FrameworkEvidenceType,
+          ): void => {
+            if (!isRecord(table)) return;
+            for (const depName of Object.keys(table)) {
+              const lower = depName.toLowerCase();
+              for (const candidate of RUST_FRAMEWORK_CRATES) {
+                if (lower === candidate.crate) {
+                  addFramework({
+                    name: candidate.name,
+                    source,
+                    evidence:
+                      evidenceType === 'workspace-dependency'
+                        ? `Declared in ${source} [workspace.dependencies] (${depName})`
+                        : `Listed in ${source} (${depName})`,
+                    evidenceType,
+                    ...(evidenceType === 'dependency' ? { dependencyRole: role } : {}),
+                  });
+                }
+              }
+            }
+          };
+
+          addCargoDeps(parsed['dependencies'], rootCargoToml, 'runtime', 'dependency');
+          addCargoDeps(parsed['dev-dependencies'], rootCargoToml, 'dev', 'dependency');
+
+          const workspace = isRecord(parsed['workspace']) ? parsed['workspace'] : undefined;
+          if (workspace !== undefined) {
+            addCargoDeps(
+              workspace['dependencies'],
+              rootCargoToml,
+              'unclassified',
+              'workspace-dependency',
+            );
+
+            const memberPatterns = Array.isArray(workspace['members'])
+              ? workspace['members'].filter((m): m is string => typeof m === 'string')
+              : [];
+
+            const nestedCargoFiles = context.entries
+              .filter(
+                (e) =>
+                  e.type === 'file' &&
+                  e.depth > 1 &&
+                  e.isAllowedMetadata &&
+                  e.name.toLowerCase() === 'cargo.toml',
+              )
+              .map((e) => e.relativePath);
+
+            const matchedMembers = nestedCargoFiles.filter((relPath) => {
+              const dirPath = path.posix.dirname(relPath);
+              if (!isSafeCargoMemberPath(dirPath)) return false;
+              return memberPatterns.some((pat) => matchesCargoWorkspacePattern(dirPath, pat));
+            });
+
+            // Only inspect workspace member manifests whose directory name matches a known framework crate
+            // to stay conservatively bounded within remote metadata limits.
+            for (const memberCargoPath of matchedMembers) {
+              const memberBase = path.posix.basename(path.posix.dirname(memberCargoPath)).toLowerCase();
+              const matchingCandidate = RUST_FRAMEWORK_CRATES.find((c) => c.crate === memberBase);
+              if (matchingCandidate === undefined) continue;
+
+              addFramework({
+                name: matchingCandidate.name,
+                source: rootCargoToml,
+                evidence: `Cargo workspace member "${path.posix.dirname(memberCargoPath)}" declared in ${rootCargoToml}`,
+                evidenceType: 'workspace-dependency',
+              });
+
+              try {
+                const memberText = await readContextText(context, memberCargoPath);
+                const memberParsed = parseToml(memberText);
+                if (isRecord(memberParsed)) {
+                  const memberPkg = isRecord(memberParsed['package']) ? memberParsed['package'] : undefined;
+                  if (memberPkg !== undefined && typeof memberPkg['name'] === 'string') {
+                    const mName = memberPkg['name'].trim().toLowerCase();
+                    if (mName === matchingCandidate.crate) {
+                      addFramework({
+                        name: matchingCandidate.name,
+                        source: memberCargoPath,
+                        evidence: `Package identity declared in ${memberCargoPath} (${memberPkg['name'].trim()})`,
+                        evidenceType: 'package-identity',
+                      });
+                    }
+                  }
+                  addCargoDeps(memberParsed['dependencies'], memberCargoPath, 'runtime', 'dependency');
+                  addCargoDeps(memberParsed['dev-dependencies'], memberCargoPath, 'dev', 'dependency');
+                }
+              } catch {
+                // Unreadable or malformed member manifest is ignored safely.
+              }
+            }
+          }
+        }
+      } catch {
+        // Malformed Cargo.toml is reported safely by dependenciesAnalyzer.
+      }
+    }
+
+    // 8. Ruby / Bundler (Gemfile + root *.gemspec)
+    const rootGemfile = filesByLowerPath.get('gemfile');
+    if (rootGemfile !== undefined) {
+      try {
+        const text = await readContextText(context, rootGemfile);
+        const gemfile = parseGemfile(text);
+        for (const dep of gemfile.runtimeDeps) {
+          for (const candidate of RUBY_FRAMEWORK_GEMS) {
+            if (dep === candidate.gem) {
+              addFramework({
+                name: candidate.name,
+                source: rootGemfile,
+                evidence: `Literal gem declaration in ${rootGemfile} (${dep})`,
+                evidenceType: 'dependency',
+                dependencyRole: 'runtime',
+              });
+            }
+          }
+        }
+        for (const dep of gemfile.devDeps) {
+          for (const candidate of RUBY_FRAMEWORK_GEMS) {
+            if (dep === candidate.gem) {
+              addFramework({
+                name: candidate.name,
+                source: rootGemfile,
+                evidence: `Literal dev/test gem declaration in ${rootGemfile} (${dep})`,
+                evidenceType: 'dependency',
+                dependencyRole: 'dev',
+              });
+            }
+          }
+        }
+      } catch {
+        // Unreadable Gemfile is reported safely by dependenciesAnalyzer.
+      }
+    }
+
+    const rootGemspecs = context.entries.filter(
+      (e) =>
+        e.type === 'file' &&
+        e.depth === 1 &&
+        e.isAllowedMetadata &&
+        e.name.toLowerCase().endsWith('.gemspec'),
+    );
+    for (const gemspecEntry of rootGemspecs) {
+      try {
+        const text = await readContextText(context, gemspecEntry.relativePath);
+        const gemName = parseGemspecIdentity(text);
+        if (gemName !== undefined) {
+          for (const candidate of RUBY_FRAMEWORK_GEMS) {
+            if (gemName === candidate.gem) {
+              addFramework({
+                name: candidate.name,
+                source: gemspecEntry.relativePath,
+                evidence: `Literal gemspec package identity in ${gemspecEntry.relativePath} (${gemName})`,
+                evidenceType: 'package-identity',
+              });
+            }
+          }
+        }
+      } catch {
+        // Ignore unreadable or disallowed gemspec safely.
       }
     }
 

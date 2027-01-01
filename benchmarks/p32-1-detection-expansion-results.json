@@ -2,12 +2,12 @@
   "provenance": {
     "resultsVersion": "3.1.0",
     "corpusVersion": "1.1.0",
-    "repositoryHeadRevision": "45594938dd4147118fa1bccb5e3ce545d90789ab",
-    "scannerImplementationRevision": "bfb591519c7d231dcd443ff4d58b456f4cc71177",
-    "evaluationRunnerRevision": "45594938dd4147118fa1bccb5e3ce545d90789ab",
-    "runTimestamp": "2027-01-01T12:45:23.972Z"
+    "repositoryHeadRevision": "5d7d757fdaa62cc929d0b21df5040d748a009161",
+    "scannerImplementationRevision": "5d7d757fdaa62cc929d0b21df5040d748a009161",
+    "evaluationRunnerRevision": "5d7d757fdaa62cc929d0b21df5040d748a009161",
+    "runTimestamp": "2027-01-01T14:11:00.683Z"
   },
-  "milestone": "P32.1.2.1",
+  "milestone": "P32.2",
   "methodologyNote": "Manually selected real-world audit corpus across 7 ecosystems; not statistically representative of all GitHub repositories. Known gaps are separated from regression failures and counted as misses in coverage metrics.",
   "excludedIncompleteOrBlocked": [
     {
@@ -32,22 +32,22 @@
     "scanErrors": 0,
     "evidenceMismatches": 0,
     "totalExpected": 31,
-    "totalDetected": 23,
-    "totalKnownGaps": 8,
+    "totalDetected": 31,
+    "totalKnownGaps": 0,
     "evidenceRegressionStatus": "PASS",
-    "detectionCoverageStatus": "PARTIALLY_IMPLEMENTED",
+    "detectionCoverageStatus": "IMPLEMENTED",
     "passed": true
   },
   "roleCounts": {
-    "runtime": 6,
+    "runtime": 7,
     "dev": 1,
     "peer": 0,
     "optional": 4,
     "group": 4,
     "unclassified": 1,
-    "package-identity": 5,
+    "package-identity": 9,
     "pep621-classifier": 2,
-    "workspace-dependency": 0
+    "workspace-dependency": 3
   },
   "metricsByCategory": {
     "dependency-consumer": {
@@ -63,18 +63,18 @@
         "spring-projects/spring-petclinic",
         "vercel/commerce"
       ],
-      "expectedImplemented": 16,
-      "knownGaps": 1,
+      "expectedImplemented": 17,
+      "knownGaps": 0,
       "expectedTotal": 17,
-      "detected": 16,
+      "detected": 17,
       "missedImplemented": 0,
       "unexpected": 0,
       "falsePositives": 0,
-      "totalMissed": 1,
+      "totalMissed": 0,
       "precisionPct": 100,
       "recallImplementedPct": 100,
-      "recallTotalPct": 94.1,
-      "coverageStatus": "PARTIALLY_IMPLEMENTED"
+      "recallTotalPct": 100,
+      "coverageStatus": "IMPLEMENTED"
     },
     "package-self-identity": {
       "primaryCategoryRepos": 7,
@@ -90,18 +90,18 @@
         "sinatra/sinatra",
         "tokio-rs/axum"
       ],
-      "expectedImplemented": 5,
-      "knownGaps": 4,
+      "expectedImplemented": 9,
+      "knownGaps": 0,
       "expectedTotal": 9,
-      "detected": 5,
+      "detected": 9,
       "missedImplemented": 0,
       "unexpected": 0,
       "falsePositives": 0,
-      "totalMissed": 4,
+      "totalMissed": 0,
       "precisionPct": 100,
       "recallImplementedPct": 100,
-      "recallTotalPct": 55.6,
-      "coverageStatus": "PARTIALLY_IMPLEMENTED"
+      "recallTotalPct": 100,
+      "coverageStatus": "IMPLEMENTED"
     },
     "framework-classifier": {
       "primaryCategoryRepos": 2,
@@ -131,18 +131,18 @@
         "codecentric/spring-boot-admin",
         "tokio-rs/axum"
       ],
-      "expectedImplemented": 0,
-      "knownGaps": 3,
+      "expectedImplemented": 3,
+      "knownGaps": 0,
       "expectedTotal": 3,
-      "detected": 0,
+      "detected": 3,
       "missedImplemented": 0,
       "unexpected": 0,
       "falsePositives": 0,
-      "totalMissed": 3,
-      "precisionPct": null,
-      "recallImplementedPct": null,
-      "recallTotalPct": 0,
-      "coverageStatus": "KNOWN_GAP"
+      "totalMissed": 0,
+      "precisionPct": 100,
+      "recallImplementedPct": 100,
+      "recallTotalPct": 100,
+      "coverageStatus": "IMPLEMENTED"
     },
     "negative-control": {
       "primaryCategoryRepos": 7,
@@ -289,7 +289,7 @@
       "secondaryEvidenceCategories": [
         "package-self-identity"
       ],
-      "status": "KNOWN_GAP",
+      "status": "PASS",
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 689,
@@ -299,27 +299,25 @@
       "lockfiles": [
         "Cargo.lock"
       ],
-      "detectedFrameworks": [],
-      "expectedEvidenceCount": 0,
-      "matchedCount": 0,
-      "missedCount": 0,
-      "unexpectedCount": 0,
-      "knownGaps": [
+      "detectedFrameworks": [
         {
           "name": "Axum",
           "source": "Cargo.toml",
           "evidenceType": "workspace-dependency",
-          "category": "workspace-declaration",
-          "reason": "Cargo workspace member discovery and Rust framework mappings deferred to P32.2."
+          "evidence": "Cargo workspace member \"axum\" declared in Cargo.toml"
         },
         {
           "name": "Axum",
           "source": "axum/Cargo.toml",
           "evidenceType": "package-identity",
-          "category": "package-self-identity",
-          "reason": "Nested Cargo member parsing and Rust framework mappings deferred to P32.2."
+          "evidence": "Package identity declared in axum/Cargo.toml (axum)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 2,
+      "matchedCount": 2,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "actix/actix-web",
@@ -329,7 +327,7 @@
       "secondaryEvidenceCategories": [
         "package-self-identity"
       ],
-      "status": "KNOWN_GAP",
+      "status": "PASS",
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 556,
@@ -339,27 +337,25 @@
       "lockfiles": [
         "Cargo.lock"
       ],
-      "detectedFrameworks": [],
-      "expectedEvidenceCount": 0,
-      "matchedCount": 0,
-      "missedCount": 0,
-      "unexpectedCount": 0,
-      "knownGaps": [
+      "detectedFrameworks": [
         {
           "name": "Actix Web",
           "source": "Cargo.toml",
           "evidenceType": "workspace-dependency",
-          "category": "workspace-declaration",
-          "reason": "[workspace.dependencies] extraction and Rust framework mappings deferred to P32.2."
+          "evidence": "Cargo workspace member \"actix-web\" declared in Cargo.toml"
         },
         {
           "name": "Actix Web",
           "source": "actix-web/Cargo.toml",
           "evidenceType": "package-identity",
-          "category": "package-self-identity",
-          "reason": "Nested Cargo member parsing and Rust framework mappings deferred to P32.2."
+          "evidence": "Package identity declared in actix-web/Cargo.toml (actix-web)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 2,
+      "matchedCount": 2,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "BurntSushi/ripgrep",
@@ -388,52 +384,55 @@
       "sha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
       "ecosystem": "java",
       "evidenceCategory": "dependency-consumer",
-      "status": "KNOWN_GAP",
+      "status": "PASS",
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 183,
-      "packageManagers": [],
+      "packageManagers": [
+        "Maven"
+      ],
       "lockfiles": [],
-      "detectedFrameworks": [],
-      "expectedEvidenceCount": 0,
-      "matchedCount": 0,
-      "missedCount": 0,
-      "unexpectedCount": 0,
-      "knownGaps": [
+      "detectedFrameworks": [
         {
           "name": "Spring Boot",
           "source": "pom.xml",
           "evidenceType": "dependency",
-          "category": "dependency-consumer",
-          "reason": "Maven pom.xml XML parsing deferred to P32.2."
+          "dependencyRole": "runtime",
+          "evidence": "Listed in pom.xml dependencies (org.springframework.boot:spring-boot-starter-actuator, scope=compile)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "codecentric/spring-boot-admin",
       "sha": "c3ec33314606fbe441facfe40a3fde54bbdd1398",
       "ecosystem": "java",
       "evidenceCategory": "workspace-declaration",
-      "status": "KNOWN_GAP",
+      "status": "PASS",
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 1932,
-      "packageManagers": [],
+      "packageManagers": [
+        "Maven"
+      ],
       "lockfiles": [],
-      "detectedFrameworks": [],
-      "expectedEvidenceCount": 0,
-      "matchedCount": 0,
-      "missedCount": 0,
-      "unexpectedCount": 0,
-      "knownGaps": [
+      "detectedFrameworks": [
         {
           "name": "Spring Boot",
           "source": "pom.xml",
           "evidenceType": "workspace-dependency",
-          "category": "workspace-declaration",
-          "reason": "Maven multi-module XML property parsing deferred to P32.2."
+          "evidence": "Maven multi-module workspace declares Spring Boot metadata in pom.xml"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "google/gson",
@@ -444,7 +443,9 @@
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 442,
-      "packageManagers": [],
+      "packageManagers": [
+        "Maven"
+      ],
       "lockfiles": [],
       "detectedFrameworks": [],
       "expectedEvidenceCount": 0,
@@ -535,56 +536,58 @@
       "sha": "e89aef87bda76bf5af6e103f788c563a15327beb",
       "ecosystem": "ruby",
       "evidenceCategory": "package-self-identity",
-      "status": "KNOWN_GAP",
+      "status": "PASS",
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 6192,
       "packageManagers": [
+        "Bundler",
         "Yarn"
       ],
       "lockfiles": [
+        "Gemfile.lock",
         "yarn.lock"
       ],
-      "detectedFrameworks": [],
-      "expectedEvidenceCount": 0,
-      "matchedCount": 0,
-      "missedCount": 0,
-      "unexpectedCount": 0,
-      "knownGaps": [
+      "detectedFrameworks": [
         {
           "name": "Rails",
           "source": "rails.gemspec",
           "evidenceType": "package-identity",
-          "category": "package-self-identity",
-          "reason": "Ruby Gemfile and .gemspec parsing deferred to P32.2."
+          "evidence": "Literal gemspec package identity in rails.gemspec (rails)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "sinatra/sinatra",
       "sha": "2e3f79139154b8bfdaad7ad516f35dcb0e70446a",
       "ecosystem": "ruby",
       "evidenceCategory": "package-self-identity",
-      "status": "KNOWN_GAP",
+      "status": "PASS",
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 326,
-      "packageManagers": [],
+      "packageManagers": [
+        "Bundler"
+      ],
       "lockfiles": [],
-      "detectedFrameworks": [],
-      "expectedEvidenceCount": 0,
-      "matchedCount": 0,
-      "missedCount": 0,
-      "unexpectedCount": 0,
-      "knownGaps": [
+      "detectedFrameworks": [
         {
           "name": "Sinatra",
           "source": "sinatra.gemspec",
           "evidenceType": "package-identity",
-          "category": "package-self-identity",
-          "reason": "Ruby Gemfile and .gemspec parsing deferred to P32.2."
+          "evidence": "Literal gemspec package identity in sinatra.gemspec (sinatra)"
         }
-      ]
+      ],
+      "expectedEvidenceCount": 1,
+      "matchedCount": 1,
+      "missedCount": 0,
+      "unexpectedCount": 0,
+      "knownGaps": []
     },
     {
       "repo": "rubocop/rubocop",
@@ -595,7 +598,9 @@
       "regressionPassed": true,
       "complete": true,
       "entriesScanned": 2461,
-      "packageManagers": [],
+      "packageManagers": [
+        "Bundler"
+      ],
       "lockfiles": [],
       "detectedFrameworks": [],
       "expectedEvidenceCount": 0,
