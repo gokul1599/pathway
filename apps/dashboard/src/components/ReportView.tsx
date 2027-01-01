@@ -7,7 +7,16 @@ import type {
   DashboardScanReport,
 } from '@/types/dashboard';
 import { CopyButton } from './CopyButton';
+import { EvidenceDetails } from './EvidenceDetails';
 import { ReadinessGauge } from './ReadinessGauge';
+import {
+  buildGitHubSourceUrl,
+  formatCommandProvenanceMeta,
+  formatFrameworkEvidenceType,
+  isReportIncomplete,
+  resolveDimensionEvidence,
+} from '@/lib/readiness-evidence';
+import type { DashboardCommandEvidence } from '@/types/dashboard';
 
 interface ReportViewProps {
   report: DashboardScanReport;
@@ -106,45 +115,49 @@ function SectionCard({
   );
 }
 
-function formatFrameworkLabel(indicator: {
-  name: string;
-  evidenceType?: string;
-  dependencyRole?: string;
-  dependencyGroup?: string;
-}): string {
-  if (indicator.evidenceType === 'pep621-classifier') {
-    return `${indicator.name} (PEP 621 classifier)`;
-  }
-  if (indicator.evidenceType === 'package-identity') {
-    return `${indicator.name} (Package identity)`;
-  }
-  if (indicator.evidenceType === 'workspace-dependency') {
-    return `${indicator.name} (Workspace dependency)`;
-  }
-  switch (indicator.dependencyRole) {
-    case 'runtime':
-      return `${indicator.name} (Runtime dependency)`;
-    case 'dev':
-      return `${indicator.name} (Development dependency)`;
-    case 'peer':
-      return `${indicator.name} (Peer dependency)`;
-    case 'optional':
-      return indicator.dependencyGroup
-        ? `${indicator.name} (Optional dependency: ${indicator.dependencyGroup})`
-        : `${indicator.name} (Optional dependency)`;
-    case 'group':
-      return indicator.dependencyGroup
-        ? `${indicator.name} (Dependency group: ${indicator.dependencyGroup})`
-        : `${indicator.name} (Dependency group)`;
-    case 'unclassified':
-      return `${indicator.name} (Unclassified dependency)`;
-    default:
-      return indicator.name;
-  }
+const RUBRIC_DIMENSIONS_SUMMARY = [
+  { name: 'README quality and completeness', points: 20, desc: 'Presence, title/summary, and setup/test commands in root README.' },
+  { name: 'Setup instruction clarity', points: 20, desc: 'Unambiguous install command, runtime hint, and .env.example template.' },
+  { name: 'Setup evidence consistency', points: 20, desc: 'Static verification of README commands and local links against manifests.' },
+  { name: 'Test discoverability', points: 15, desc: 'Discoverable test files/directories and a documented test command.' },
+  { name: 'Contribution guidance', points: 15, desc: 'CONTRIBUTING guide, LICENSE, CODE_OF_CONDUCT, and issue/PR templates.' },
+  { name: 'Development documentation', points: 10, desc: 'CI workflows and supporting developer/security documentation.' },
+] as const;
+
+function CommandProvenance({
+  report,
+  command,
+}: {
+  report: DashboardScanReport;
+  command: DashboardCommandEvidence;
+}) {
+  const sourceUrl = buildGitHubSourceUrl(report, command.source);
+  return (
+    <div className="space-y-0.5 pl-1 text-[11px] text-slate-600">
+      <p>
+        <span className="font-semibold text-slate-700">{formatCommandProvenanceMeta(command)}</span>
+        {' · '}
+        {sourceUrl ? (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-mono underline decoration-slate-300 underline-offset-2 hover:text-blue-700"
+          >
+            {command.source}
+          </a>
+        ) : (
+          <span className="font-mono">{command.source}</span>
+        )}
+      </p>
+      {command.explanation && <p className="text-slate-500">{command.explanation}</p>}
+    </div>
+  );
 }
 
 export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportViewProps) {
   const [expandedDimensions, setExpandedDimensions] = useState<Set<string>>(new Set());
+  const [showRubric, setShowRubric] = useState(false);
   const [showInfoFindings, setShowInfoFindings] = useState(false);
 
   const repoMeta = report.metadata.repository;
@@ -386,26 +399,57 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
             </div>
 
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setExpandedDimensions(new Set(onboarding.readiness.dimensions.map((d) => d.id)))
-                  }
-                  aria-label="Expand all readiness dimensions"
-                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={() => setShowRubric((prev) => !prev)}
+                  aria-expanded={showRubric}
+                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-slate-50"
                 >
-                  Expand all
+                  How Pathway calculates readiness
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setExpandedDimensions(new Set())}
-                  aria-label="Collapse all readiness dimensions"
-                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Collapse all
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedDimensions(new Set(onboarding.readiness.dimensions.map((d) => d.id)))
+                    }
+                    aria-label="Expand all readiness dimensions"
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Expand all
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedDimensions(new Set())}
+                    aria-label="Collapse all readiness dimensions"
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Collapse all
+                  </button>
+                </div>
               </div>
+              {showRubric && (
+                <div className="rounded-lg border border-blue-100 bg-blue-50/40 p-3 text-xs text-slate-700">
+                  <p className="font-semibold text-slate-900">
+                    Deterministic rubric v{onboarding.readiness.rubricVersion} (100 points total)
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    Each score summarizes static repository evidence only — Pathway never executes repository code or scripts.
+                  </p>
+                  <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {RUBRIC_DIMENSIONS_SUMMARY.map((item) => (
+                      <div key={item.name} className="rounded border border-blue-100/80 bg-white/80 px-2.5 py-1.5">
+                        <dt className="flex items-center justify-between gap-2 font-medium text-slate-900">
+                          <span>{item.name}</span>
+                          <span className="font-mono text-[11px] text-slate-600">{item.points} pts</span>
+                        </dt>
+                        <dd className="mt-0.5 text-[11px] text-slate-600">{item.desc}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
               {onboarding.readiness.dimensions.map((dim) => {
                 const expanded = expandedDimensions.has(dim.id);
                 const pct = dim.maxScore > 0 ? Math.round((dim.score / dim.maxScore) * 100) : 0;
@@ -442,14 +486,12 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
                         </span>
                       </div>
                     </button>
-                    {expanded && dim.reasons.length > 0 && (
-                      <ul className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-700">
-                        {dim.reasons.map((reason, idx) => (
-                          <li key={idx} className="font-mono">
-                            {reason}
-                          </li>
-                        ))}
-                      </ul>
+                    {expanded && (
+                      <EvidenceDetails
+                        reasons={dim.reasons}
+                        resolution={resolveDimensionEvidence(dim.id, report)}
+                        isIncomplete={isReportIncomplete(report)}
+                      />
                     )}
                   </div>
                 );
@@ -508,11 +550,43 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Framework indicators
             </h3>
-            <p className="mt-1 text-sm text-slate-800">
-              {languages && languages.frameworks.length > 0
-                ? languages.frameworks.map((f) => formatFrameworkLabel(f)).join(', ')
-                : 'No framework evidence detected'}
-            </p>
+            {languages && languages.frameworks.length > 0 ? (
+              <ul className="mt-1.5 space-y-1.5 text-sm text-slate-800">
+                {languages.frameworks.map((framework, idx) => {
+                  const sourceUrl = buildGitHubSourceUrl(report, framework.source);
+                  return (
+                    <li
+                      key={`${framework.name}-${framework.source}-${idx}`}
+                      className="rounded-md border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-slate-900">{framework.name}</span>
+                        <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                          {formatFrameworkEvidenceType(framework)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-600">
+                        {sourceUrl ? (
+                          <a
+                            href={sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline decoration-slate-300 underline-offset-2 hover:text-blue-700"
+                          >
+                            {framework.source}
+                          </a>
+                        ) : (
+                          <span>{framework.source}</span>
+                        )}
+                        {framework.evidence ? ` — ${framework.evidence}` : ''}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm text-slate-800">No framework evidence detected</p>
+            )}
           </div>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -548,54 +622,42 @@ export function ReportView({ report, onRescan, onNewScan, isScanning }: ReportVi
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="space-y-2.5">
             <h3 className="text-sm font-semibold text-slate-900">Setup commands (with provenance)</h3>
-            {setup?.installCommand && (
-              <div className="space-y-1">
-                <CommandRow label="Install" command={setup.installCommand} />
-                {setup.commands?.find((c) => c.kind === 'install') && (
-                  <p className="text-[11px] text-slate-500">
-                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'install')!.classification}</span>
-                    {' · '}
-                    {setup.commands.find((c) => c.kind === 'install')!.source}
-                  </p>
-                )}
-              </div>
-            )}
-            {setup?.devCommand && (
-              <div className="space-y-1">
-                <CommandRow label="Development / Start" command={setup.devCommand} />
-                {setup.commands?.find((c) => c.kind === 'dev') && (
-                  <p className="text-[11px] text-slate-500">
-                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'dev')!.classification}</span>
-                    {' · '}
-                    {setup.commands.find((c) => c.kind === 'dev')!.source}
-                  </p>
-                )}
-              </div>
-            )}
-            {setup?.buildCommand && (
-              <div className="space-y-1">
-                <CommandRow label="Build" command={setup.buildCommand} />
-                {setup.commands?.find((c) => c.kind === 'build') && (
-                  <p className="text-[11px] text-slate-500">
-                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'build')!.classification}</span>
-                    {' · '}
-                    {setup.commands.find((c) => c.kind === 'build')!.source}
-                  </p>
-                )}
-              </div>
-            )}
-            {setup?.testCommand && (
-              <div className="space-y-1">
-                <CommandRow label="Test" command={setup.testCommand} />
-                {setup.commands?.find((c) => c.kind === 'test') && (
-                  <p className="text-[11px] text-slate-500">
-                    <span className="font-semibold">{setup.commands.find((c) => c.kind === 'test')!.classification}</span>
-                    {' · '}
-                    {setup.commands.find((c) => c.kind === 'test')!.source}
-                  </p>
-                )}
-              </div>
-            )}
+            {setup?.installCommand && (() => {
+              const cmd = setup.commands?.find((c) => c.kind === 'install');
+              return (
+                <div className="space-y-1">
+                  <CommandRow label="Install" command={setup.installCommand} />
+                  {cmd && <CommandProvenance report={report} command={cmd} />}
+                </div>
+              );
+            })()}
+            {setup?.devCommand && (() => {
+              const cmd = setup.commands?.find((c) => c.kind === 'dev');
+              return (
+                <div className="space-y-1">
+                  <CommandRow label="Development / Start" command={setup.devCommand} />
+                  {cmd && <CommandProvenance report={report} command={cmd} />}
+                </div>
+              );
+            })()}
+            {setup?.buildCommand && (() => {
+              const cmd = setup.commands?.find((c) => c.kind === 'build');
+              return (
+                <div className="space-y-1">
+                  <CommandRow label="Build" command={setup.buildCommand} />
+                  {cmd && <CommandProvenance report={report} command={cmd} />}
+                </div>
+              );
+            })()}
+            {setup?.testCommand && (() => {
+              const cmd = setup.commands?.find((c) => c.kind === 'test');
+              return (
+                <div className="space-y-1">
+                  <CommandRow label="Test" command={setup.testCommand} />
+                  {cmd && <CommandProvenance report={report} command={cmd} />}
+                </div>
+              );
+            })()}
             {!setup?.installCommand &&
               !setup?.devCommand &&
               !setup?.buildCommand &&
