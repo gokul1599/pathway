@@ -7,8 +7,10 @@ on:
       - 'benchmarks/p30-gold-benchmark.json'
       - 'benchmarks/p32-detection-coverage-corpus.json'
       - 'benchmarks/p32-2-package-manager-benchmark.json'
+      - 'benchmarks/p33-holdout-*.json'
       - 'scripts/run-accuracy-benchmark.mjs'
       - 'scripts/run-p32-1-framework-evaluation.mjs'
+      - 'scripts/run-p33-holdout-evaluation.mjs'
       - 'src/github/**'
       - 'src/analyzers/**'
   pull_request:
@@ -16,8 +18,10 @@ on:
       - 'benchmarks/p30-gold-benchmark.json'
       - 'benchmarks/p32-detection-coverage-corpus.json'
       - 'benchmarks/p32-2-package-manager-benchmark.json'
+      - 'benchmarks/p33-holdout-*.json'
       - 'scripts/run-accuracy-benchmark.mjs'
       - 'scripts/run-p32-1-framework-evaluation.mjs'
+      - 'scripts/run-p33-holdout-evaluation.mjs'
       - 'src/github/**'
       - 'src/analyzers/**'
 
@@ -126,4 +130,38 @@ jobs:
           path: |
             p32-2-package-manager-results.json
             p32-2-package-manager-report.md
+          retention-days: 14
+
+  p33-holdout-evaluation:
+    name: P33 independent holdout evaluation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies and build
+        run: npm ci && npm run build
+
+      - name: Run P33 independent holdout evaluation lane
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/run-p33-holdout-evaluation.mjs \
+            --json-out p33-holdout-results.json \
+            --md-out p33-holdout-report.md
+
+      - name: Upload P33 independent holdout artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: p33-holdout-results
+          path: |
+            p33-holdout-results.json
+            p33-holdout-report.md
           retention-days: 14

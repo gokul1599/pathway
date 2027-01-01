@@ -1,0 +1,377 @@
+{
+  "corpusVersion": "1.0.0",
+  "milestone": "P33",
+  "description": "Independent 35-repository real-world holdout corpus (5 per ecosystem across 7 ecosystems) with zero overlap against P30 and P32 benchmarks. Manually curated — not statistically representative of all GitHub repositories.",
+  "candidateFunnel": {
+    "initialCandidatesProbed": 52,
+    "completeScansVerified": 45,
+    "blockedByStrictRedirect": 5,
+    "blockedByResponseSizeCap": 1,
+    "incompleteMaxTreeEntries": 1,
+    "selectedHoldoutRepositories": 35,
+    "excludedReasons": [
+      "encode/uvicorn, pallets/flask-sqlalchemy, jazzband/django-debug-toolbar, square/okhttp, vlucas/phpdotenv: HTTP 301 redirect rejected by strict redirect guard",
+      "apache/maven: exceeds 5 MB response-size cap",
+      "checkstyle/checkstyle: incomplete scan (max_tree_entries at 10,000 cap)",
+      "gofiber/contrib, spring-guides/gs-rest-service, spring-guides/gs-spring-boot, minitest/minitest, sinatra/rack-protection: no root manifest or minimal tree",
+      "ajv-validator/ajv, sqlalchemy/sqlalchemy, pydantic/pydantic, ruby/rdoc: held back to maintain exact 5-per-ecosystem balance"
+    ]
+  },
+  "repositories": [
+    {
+      "repo": "vercel/swr",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "package.json"
+      ],
+      "notes": "React in devDependencies and peerDependencies.",
+      "sha": "8148ef012fd5b317d1e8ec2da4b2ca0673f63c0f"
+    },
+    {
+      "repo": "pmndrs/zustand",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "package.json"
+      ],
+      "notes": "React in devDependencies and peerDependencies.",
+      "sha": "6fd8b3920fcfeab8d3b977db40e548ff66e5264b"
+    },
+    {
+      "repo": "shadcn-ui/taxonomy",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "package.json"
+      ],
+      "notes": "Downstream Next.js + React application.",
+      "sha": "298a8857c7128a0d121e7f699dfd729f23b3966d"
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "package.json"
+      ],
+      "notes": "Express in devDependencies only (test server).",
+      "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a"
+    },
+    {
+      "repo": "chalk/chalk",
+      "ecosystem": "js-ts",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "package.json"
+      ],
+      "notes": "Terminal styling library; no supported frameworks.",
+      "sha": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f"
+    },
+    {
+      "repo": "sanic-org/sanic",
+      "ecosystem": "python",
+      "evidenceCategory": "package-self-identity",
+      "manifests": [
+        "pyproject.toml"
+      ],
+      "notes": "pyproject.toml has only [build-system] and [tool.ruff]; package identity resides in setup.py (known gap).",
+      "sha": "5ffc7b3710838eaf016d2f9612a86a08626915e5"
+    },
+    {
+      "repo": "pallets/werkzeug",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pyproject.toml"
+      ],
+      "notes": "WSGI library; no supported web framework dep/classifier.",
+      "sha": "8c997aa1b7b7ebdf837be46896f26e1ac5d57ef9"
+    },
+    {
+      "repo": "pytest-dev/pytest",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pyproject.toml"
+      ],
+      "notes": "Testing framework; no supported web framework.",
+      "sha": "38878cdfb9bc8b4a0a7a46eca42c1f1f50044d0f"
+    },
+    {
+      "repo": "celery/celery",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pyproject.toml"
+      ],
+      "notes": "Task queue; no supported web framework.",
+      "sha": "a81ddb86eb84ee395cc776ee18caa4b226ffcfc5"
+    },
+    {
+      "repo": "pallets/click",
+      "ecosystem": "python",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pyproject.toml"
+      ],
+      "notes": "CLI library; no supported web framework.",
+      "sha": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0"
+    },
+    {
+      "repo": "gin-contrib/cors",
+      "ecosystem": "go",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "go.mod"
+      ],
+      "notes": "Downstream Gin middleware consumer.",
+      "sha": "088e8890fdfa76fa1bdfddfea2e85535defb4ccb"
+    },
+    {
+      "repo": "gin-contrib/zap",
+      "ecosystem": "go",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "go.mod"
+      ],
+      "notes": "Downstream Gin middleware consumer.",
+      "sha": "29c7fb29ba6b35ed1cbb1cd2e02b1fa287eb9a33"
+    },
+    {
+      "repo": "stretchr/testify",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "go.mod"
+      ],
+      "notes": "Go testing toolkit; no web framework.",
+      "sha": "87a7b9d57689f6579db2da795ab8deeab29cb724"
+    },
+    {
+      "repo": "joho/godotenv",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "go.mod"
+      ],
+      "notes": "Go dotenv library; no web framework.",
+      "sha": "97a2850142438b3c357c1d3439e325181afdcc1d"
+    },
+    {
+      "repo": "sirupsen/logrus",
+      "ecosystem": "go",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "go.mod"
+      ],
+      "notes": "Go logging library; no web framework.",
+      "sha": "c9f0e7dd348b5bab3a43fa31c3d5076a7978e345"
+    },
+    {
+      "repo": "rwf2/Rocket",
+      "ecosystem": "rust",
+      "evidenceCategory": "workspace-declaration",
+      "secondaryEvidenceCategories": [
+        "package-self-identity"
+      ],
+      "manifests": [
+        "Cargo.toml"
+      ],
+      "notes": "Workspace member lives at core/lib/ (non-matching directory basename); known gap.",
+      "sha": "0ca096f705d60082593a3e9b035d8c2a92595ca0"
+    },
+    {
+      "repo": "actix/actix-extras",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Cargo.toml"
+      ],
+      "notes": "Workspace of middleware crates; no root actix-web dependency or matching member basename.",
+      "sha": "22fa9656fb52b26e3c2b7cef6dc501f8029cf17a"
+    },
+    {
+      "repo": "tower-rs/tower",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Cargo.toml"
+      ],
+      "notes": "Async service library; no web framework.",
+      "sha": "52469796236bc95ccd9c2e7a4f4f16e9b33dcae1"
+    },
+    {
+      "repo": "dtolnay/anyhow",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Cargo.toml"
+      ],
+      "notes": "Error handling crate; no web framework.",
+      "sha": "afa14354e1a6647c554e766c80c212d8c4448006"
+    },
+    {
+      "repo": "tokio-rs/mini-redis",
+      "ecosystem": "rust",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Cargo.toml"
+      ],
+      "notes": "Example Redis server; no supported web framework.",
+      "sha": "3d93b42bc363220f85af4fc9e1bebd35b588a4a3"
+    },
+    {
+      "repo": "spring-projects/spring-data-examples",
+      "ecosystem": "java",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "pom.xml"
+      ],
+      "notes": "Spring Boot declared with provided scope (mapped to peer role).",
+      "sha": "7747029e6157cb780862826b6ae87c88d7a4df3c"
+    },
+    {
+      "repo": "FasterXML/jackson-core",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pom.xml"
+      ],
+      "notes": "JSON streaming library; no Spring Boot.",
+      "sha": "55f7daf20c7be409079d014f5daa34e0ce9811a6"
+    },
+    {
+      "repo": "qos-ch/slf4j",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pom.xml"
+      ],
+      "notes": "Logging facade; no Spring Boot.",
+      "sha": "69d28be9fba7a9c0072dfbac8cbee8e40bb965d5"
+    },
+    {
+      "repo": "google/error-prone",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "pom.xml"
+      ],
+      "notes": "Static analysis tool; no Spring Boot.",
+      "sha": "bce2dade0369c29281adf60ad5d54ab4c26996fa"
+    },
+    {
+      "repo": "junit-team/junit-framework",
+      "ecosystem": "java",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "build.gradle.kts"
+      ],
+      "notes": "Gradle Kotlin DSL negative control; no Spring Boot.",
+      "sha": "1f89cc3c71ac1210980585e37573517d7a930fd4"
+    },
+    {
+      "repo": "symfony/demo",
+      "ecosystem": "php",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "composer.json"
+      ],
+      "notes": "Downstream Symfony runtime consumer (symfony/framework-bundle).",
+      "sha": "2057831c670e25acfd093d3bf07ed4646f0f37fd"
+    },
+    {
+      "repo": "slimphp/Slim",
+      "ecosystem": "php",
+      "evidenceCategory": "package-self-identity",
+      "manifests": [
+        "composer.json"
+      ],
+      "notes": "Slim framework self-identity (composer.json name: slim/slim).",
+      "sha": "ac00f5b242be32668e39e11c72cf301b97bec331"
+    },
+    {
+      "repo": "livewire/livewire",
+      "ecosystem": "php",
+      "evidenceCategory": "dependency-consumer",
+      "manifests": [
+        "composer.json",
+        "package.json"
+      ],
+      "notes": "Laravel declared in require-dev (dev role).",
+      "sha": "2da0c8f445381177404b7bad678f46d8d4e44d51"
+    },
+    {
+      "repo": "Seldaek/monolog",
+      "ecosystem": "php",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "composer.json"
+      ],
+      "notes": "PHP logging library; no supported framework.",
+      "sha": "b68d165f6e9fe355967ea5d59da48cb0985b25bd"
+    },
+    {
+      "repo": "briannesbitt/Carbon",
+      "ecosystem": "php",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "composer.json"
+      ],
+      "notes": "DateTime library; no supported framework.",
+      "sha": "e22a4b0bc8af6a60fc747d4807087174e4775e59"
+    },
+    {
+      "repo": "hanami/hanami",
+      "ecosystem": "ruby",
+      "evidenceCategory": "package-self-identity",
+      "manifests": [
+        "Gemfile",
+        "package.json"
+      ],
+      "notes": "Hanami literal gemspec package identity (hanami.gemspec).",
+      "sha": "e09d07da03c6e0c5d6ff8cde3a25a3e24f2c0d36"
+    },
+    {
+      "repo": "rack/rack",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Gemfile"
+      ],
+      "notes": "Ruby web interface; no Rails/Sinatra/Hanami.",
+      "sha": "9ea4721aa55ca62e02f2083ffa1e3a1a2cea730e"
+    },
+    {
+      "repo": "faker-ruby/faker",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Gemfile"
+      ],
+      "notes": "Fake data generator; no supported framework.",
+      "sha": "702f22db58735e5607084b25fa3a45661014f6c7"
+    },
+    {
+      "repo": "thoughtbot/factory_bot",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Gemfile"
+      ],
+      "notes": "Test fixture library; no supported framework.",
+      "sha": "6310dd3550608d19abcb7f1b05ab5ceef1259d9e"
+    },
+    {
+      "repo": "puma/puma",
+      "ecosystem": "ruby",
+      "evidenceCategory": "negative-control",
+      "manifests": [
+        "Gemfile"
+      ],
+      "notes": "Ruby web server; no supported framework.",
+      "sha": "64269dba53b3844e18198839f87bd2ed14cfbf31"
+    }
+  ]
+}
