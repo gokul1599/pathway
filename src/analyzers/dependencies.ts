@@ -2,6 +2,7 @@ import { parse as parseToml } from 'smol-toml';
 import { InvalidMetadataFileError, PathwayError } from '../core/errors.js';
 import type { Analyzer, AnalyzerContext, AnalyzerResult, Finding } from '../core/types.js';
 import { readContextJson, readContextText } from './io.js';
+import { parseGemfile, parsePomXml } from './parsers.js';
 
 export interface ManifestSummary {
   readonly path: string;
@@ -52,6 +53,7 @@ const LOCKFILE_TO_MANAGER: readonly { readonly file: string; readonly manager: s
   { file: 'cargo.lock', manager: 'Cargo', ecosystem: 'rust' },
   { file: 'go.sum', manager: 'Go modules', ecosystem: 'go' },
   { file: 'composer.lock', manager: 'Composer', ecosystem: 'php' },
+  { file: 'gemfile.lock', manager: 'Bundler', ecosystem: 'ruby' },
 ];
 
 const KNOWN_MANIFEST_NAMES = new Set([
@@ -668,6 +670,72 @@ export const dependenciesAnalyzer: Analyzer = {
           manifestPath: composerPath,
           ecosystem: 'php',
           parseMode: 'json',
+          error,
+        });
+      }
+    }
+
+    const pomPath = rootFilesByLower.get('pom.xml');
+    if (pomPath !== undefined) {
+      detectedManagers.add('Maven');
+      try {
+        const text = await readContextText(context, pomPath);
+        const pom = parsePomXml(text);
+        const deps: string[] = [];
+        const devDeps: string[] = [];
+        for (const dep of pom.dependencies) {
+          if (dep.section !== 'dependencies') continue;
+          const coord = dep.groupId ? `${dep.groupId}:${dep.artifactId}` : dep.artifactId;
+          if (dep.scope === 'test') devDeps.push(coord);
+          else deps.push(coord);
+        }
+        const cappedDeps = capNames(deps);
+        const cappedDev = capNames(devDeps);
+        parsedManifests.push({
+          path: pomPath,
+          ecosystem: 'java',
+          parseMode: 'line-parser',
+          dependencyCount: new Set(deps).size,
+          devDependencyCount: new Set(devDeps).size,
+          dependencies: cappedDeps.list,
+          devDependencies: cappedDev.list,
+          truncatedNames: cappedDeps.truncated || cappedDev.truncated,
+        });
+      } catch (error) {
+        recordManifestParseError(parsedManifests, findings, {
+          id: 'deps-pom-xml-parse-error',
+          manifestPath: pomPath,
+          ecosystem: 'java',
+          parseMode: 'line-parser',
+          error,
+        });
+      }
+    }
+
+    const gemfilePath = rootFilesByLower.get('gemfile');
+    if (gemfilePath !== undefined) {
+      detectedManagers.add('Bundler');
+      try {
+        const text = await readContextText(context, gemfilePath);
+        const gemfile = parseGemfile(text);
+        const cappedDeps = capNames(gemfile.runtimeDeps);
+        const cappedDev = capNames(gemfile.devDeps);
+        parsedManifests.push({
+          path: gemfilePath,
+          ecosystem: 'ruby',
+          parseMode: 'line-parser',
+          dependencyCount: gemfile.runtimeDeps.length,
+          devDependencyCount: gemfile.devDeps.length,
+          dependencies: cappedDeps.list,
+          devDependencies: cappedDev.list,
+          truncatedNames: cappedDeps.truncated || cappedDev.truncated,
+        });
+      } catch (error) {
+        recordManifestParseError(parsedManifests, findings, {
+          id: 'deps-gemfile-parse-error',
+          manifestPath: gemfilePath,
+          ecosystem: 'ruby',
+          parseMode: 'line-parser',
           error,
         });
       }

@@ -192,6 +192,9 @@ export function isAllowedMetadataFile(fileName: string): boolean {
   if (isSensitiveFile(baseName)) {
     return false;
   }
+  if (baseName.endsWith('.gemspec') && baseName.length > '.gemspec'.length) {
+    return true;
+  }
   return ALLOWED_METADATA_FILES.has(baseName);
 }
 

@@ -78,11 +78,21 @@ export const EXPECTED_P32_EVIDENCE = Object.freeze({
     { name: 'Echo', source: 'go.mod', evidenceType: 'package-identity', category: 'package-self-identity' },
   ],
   'spf13/cobra': [],
-  'tokio-rs/axum': [],
-  'actix/actix-web': [],
+  'tokio-rs/axum': [
+    { name: 'Axum', source: 'Cargo.toml', evidenceType: 'workspace-dependency', category: 'workspace-declaration' },
+    { name: 'Axum', source: 'axum/Cargo.toml', evidenceType: 'package-identity', category: 'package-self-identity' },
+  ],
+  'actix/actix-web': [
+    { name: 'Actix Web', source: 'Cargo.toml', evidenceType: 'workspace-dependency', category: 'workspace-declaration' },
+    { name: 'Actix Web', source: 'actix-web/Cargo.toml', evidenceType: 'package-identity', category: 'package-self-identity' },
+  ],
   'BurntSushi/ripgrep': [],
-  'spring-projects/spring-petclinic': [],
-  'codecentric/spring-boot-admin': [],
+  'spring-projects/spring-petclinic': [
+    { name: 'Spring Boot', source: 'pom.xml', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
+  ],
+  'codecentric/spring-boot-admin': [
+    { name: 'Spring Boot', source: 'pom.xml', evidenceType: 'workspace-dependency', category: 'workspace-declaration' },
+  ],
   'google/gson': [],
   'laravel/laravel': [
     { name: 'Laravel', source: 'composer.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
@@ -91,8 +101,12 @@ export const EXPECTED_P32_EVIDENCE = Object.freeze({
     { name: 'Slim', source: 'composer.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
   ],
   'guzzle/guzzle': [],
-  'rails/rails': [],
-  'sinatra/sinatra': [],
+  'rails/rails': [
+    { name: 'Rails', source: 'rails.gemspec', evidenceType: 'package-identity', category: 'package-self-identity' },
+  ],
+  'sinatra/sinatra': [
+    { name: 'Sinatra', source: 'sinatra.gemspec', evidenceType: 'package-identity', category: 'package-self-identity' },
+  ],
   'rubocop/rubocop': [],
   'vercel/commerce': [
     { name: 'Next.js', source: 'package.json', evidenceType: 'dependency', dependencyRole: 'runtime', category: 'dependency-consumer' },
@@ -133,28 +147,7 @@ export const EXPECTED_P32_EVIDENCE = Object.freeze({
  * Counted as misses in coverage metrics, never disguised as passes,
  * and separated from regression failures for implemented detectors.
  */
-export const KNOWN_GAP_EVIDENCE = Object.freeze({
-  'spring-projects/spring-petclinic': [
-    { name: 'Spring Boot', source: 'pom.xml', evidenceType: 'dependency', category: 'dependency-consumer', reason: 'Maven pom.xml XML parsing deferred to P32.2.' },
-  ],
-  'codecentric/spring-boot-admin': [
-    { name: 'Spring Boot', source: 'pom.xml', evidenceType: 'workspace-dependency', category: 'workspace-declaration', reason: 'Maven multi-module XML property parsing deferred to P32.2.' },
-  ],
-  'tokio-rs/axum': [
-    { name: 'Axum', source: 'Cargo.toml', evidenceType: 'workspace-dependency', category: 'workspace-declaration', reason: 'Cargo workspace member discovery and Rust framework mappings deferred to P32.2.' },
-    { name: 'Axum', source: 'axum/Cargo.toml', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Nested Cargo member parsing and Rust framework mappings deferred to P32.2.' },
-  ],
-  'actix/actix-web': [
-    { name: 'Actix Web', source: 'Cargo.toml', evidenceType: 'workspace-dependency', category: 'workspace-declaration', reason: '[workspace.dependencies] extraction and Rust framework mappings deferred to P32.2.' },
-    { name: 'Actix Web', source: 'actix-web/Cargo.toml', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Nested Cargo member parsing and Rust framework mappings deferred to P32.2.' },
-  ],
-  'rails/rails': [
-    { name: 'Rails', source: 'rails.gemspec', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Ruby Gemfile and .gemspec parsing deferred to P32.2.' },
-  ],
-  'sinatra/sinatra': [
-    { name: 'Sinatra', source: 'sinatra.gemspec', evidenceType: 'package-identity', category: 'package-self-identity', reason: 'Ruby Gemfile and .gemspec parsing deferred to P32.2.' },
-  ],
-});
+export const KNOWN_GAP_EVIDENCE = Object.freeze({});
 
 export function normalizeEvidenceKey(ev) {
   return [
@@ -648,7 +641,7 @@ async function main() {
   const evaluation = evaluateP32Results(corpus.repositories, observedByRepo);
   const payload = {
     provenance,
-    milestone: 'P32.1.2.1',
+    milestone: 'P32.2',
     methodologyNote:
       'Manually selected real-world audit corpus across 7 ecosystems; not statistically representative of all GitHub repositories. Known gaps are separated from regression failures and counted as misses in coverage metrics.',
     excludedIncompleteOrBlocked: corpus.excludedIncompleteOrBlocked ?? [],
